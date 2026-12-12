@@ -6,9 +6,9 @@ jobs:
     services:
       postgres:
         image: postgres:16-alpine
-        env: { POSTGRES_USER: noisefloor, POSTGRES_PASSWORD: noisefloor, POSTGRES_DB: noisefloor_test }
+        env: { POSTGRES_USER: arcadia, POSTGRES_PASSWORD: arcadia, POSTGRES_DB: arcadia_test }
         ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U noisefloor" --health-interval 2s --health-retries 15
+        options: --health-cmd "pg_isready -U arcadia" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,7 +16,7 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - run: cd backend && pytest -q
       - run: cd backend && pytest -q
-        env: { TEST_DATABASE_URL: "postgresql://noisefloor:noisefloor@localhost:5432/noisefloor_test" }
+        env: { TEST_DATABASE_URL: "postgresql://arcadia:arcadia@localhost:5432/arcadia_test" }
   web:
     runs-on: ubuntu-latest
     steps:

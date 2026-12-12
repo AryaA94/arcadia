@@ -21,10 +21,22 @@ from .registry import GameDef
 from .scoring import raw_range, to_points
 
 router = APIRouter(prefix="/api")
-SANDBOX_CSP = (
-    "sandbox allow-scripts; default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; "
-    "style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'self'"
-)
+def sandbox_csp(capabilities: tuple[str, ...] = ()) -> str:
+    """The Content-Security-Policy for a sandboxed game's files: scripts and styles from itself, no network at all.
+
+    A game can opt in (in manifest.json) to compiling WebAssembly ("wasm") or loading Google Fonts ("fonts").
+    Neither gives it a way to send data anywhere: connect-src stays 'none'.
+    """
+    script = "'self' 'unsafe-inline'" + (" 'wasm-unsafe-eval'" if "wasm" in capabilities else "")
+    style = "'self' 'unsafe-inline'" + (" https://fonts.googleapis.com" if "fonts" in capabilities else "")
+    font = "'self' data:" + (" https://fonts.gstatic.com" if "fonts" in capabilities else "")
+    return (
+        f"sandbox allow-scripts; default-src 'self' data: blob:; script-src {script}; style-src {style}; "
+        f"font-src {font}; connect-src 'none'; form-action 'none'; frame-ancestors 'self'"
+    )
+
+
+SANDBOX_CSP = sandbox_csp()
 MAX_RUN_AGE_S = 2 * 3600
 
 
@@ -188,9 +200,9 @@ def submit_run_score(key: str, run_id: str, body: RunScoreIn, request: Request, 
 # --- files --------------------------------------------------------------------------
 
 
-@router.get("/game-files/_sdk/noisefloor-sdk.js", include_in_schema=False)
+@router.get("/game-files/_sdk/arcadia-sdk.js", include_in_schema=False)
 def sdk_file(request: Request):
-    return FileResponse(request.app.state.settings.sdk_dir / "noisefloor-sdk.js", media_type="text/javascript")
+    return FileResponse(request.app.state.settings.sdk_dir / "arcadia-sdk.js", media_type="text/javascript")
 
 
 @router.get("/game-files/{key}/{path:path}", include_in_schema=False)
@@ -202,7 +214,7 @@ def game_file(key: str, path: str, request: Request):
     allowed = path == game.cover if game.verified else (inside and f.suffix not in (".py", ".pyc"))
     if not (allowed and inside and f.is_file()):
         raise HTTPException(404, "not found")
-    headers = {"Content-Security-Policy": SANDBOX_CSP} if not game.verified else {}
+    headers = {"Content-Security-Policy": sandbox_csp(game.capabilities)} if not game.verified else {}
     if f.suffix == ".svg":  # an SVG opened directly can run script; images in <img> can't
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     return FileResponse(f, headers=headers)

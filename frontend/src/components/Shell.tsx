@@ -15,12 +15,12 @@ export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean 
 
 function Wordmark() {
   return (
-    <Link to="/" className="flex items-center gap-2.5 no-underline" aria-label="Noise Floor home">
+    <Link to="/" className="flex items-center gap-2.5 no-underline" aria-label="Arcadia home">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
         <rect width="30" height="30" rx="6" fill="#f4f4f5" />
         <path d="M4 17 L9 17 L11 9 L15 22 L18 12 L20 16 L26 16" fill="none" stroke="#0d0d0f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-lg font-bold tracking-tight">Noise Floor</span>
+      <span className="text-lg font-bold tracking-tight">Arcadia</span>
     </Link>
   );
 }

@@ -17,7 +17,7 @@ def games_copy(tmp_path):
 
 def test_repo_games_all_load():
     reg = load_registry(ROOT / "games", strict=True)
-    assert {"westerndle", "dummy-verified", "dummy-arcade"} <= set(reg.games)
+    assert {"westerndle", "dummy-verified", "dummy-arcade", "noise-floor"} <= set(reg.games)
     assert reg.games["westerndle"].verified and not reg.games["dummy-arcade"].verified
 
 
@@ -82,4 +82,30 @@ def test_sandboxed_files_carry_a_sandbox_csp(client):
     r = client.get("/api/game-files/dummy-arcade/index.html")
     assert r.status_code == 200 and "sandbox allow-scripts" in r.headers["content-security-policy"]
     assert "connect-src 'none'" in r.headers["content-security-policy"]
-    assert client.get("/api/game-files/_sdk/noisefloor-sdk.js").status_code == 200
+    assert client.get("/api/game-files/_sdk/arcadia-sdk.js").status_code == 200
+
+
+def test_capabilities_widen_only_that_games_csp(client):
+    plain = client.get("/api/game-files/dummy-arcade/index.html").headers["content-security-policy"]
+    nf = client.get("/api/game-files/noise-floor/index.html").headers["content-security-policy"]
+    assert "wasm-unsafe-eval" not in plain and "fonts.googleapis.com" not in plain
+    assert "'wasm-unsafe-eval'" in nf and "https://fonts.googleapis.com" in nf and "https://fonts.gstatic.com" in nf
+    for csp in (plain, nf):  # whatever a game may do, it still can't talk to the network
+        assert "connect-src 'none'" in csp and csp.startswith("sandbox allow-scripts")
+
+
+@pytest.mark.parametrize("caps", [["network"], "wasm", [1]])
+def test_unknown_capabilities_are_refused(tmp_path, caps):
+    d = games_copy(tmp_path)
+    m = json.loads((d / "dummy-arcade" / "manifest.json").read_text())
+    m["capabilities"] = caps
+    (d / "dummy-arcade" / "manifest.json").write_text(json.dumps(m))
+    assert "capabilities" in load_registry(d).errors["dummy-arcade"]
+
+
+def test_verified_games_take_no_capabilities(tmp_path):
+    d = games_copy(tmp_path)
+    m = json.loads((d / "dummy-verified" / "manifest.json").read_text())
+    m["capabilities"] = ["wasm"]
+    (d / "dummy-verified" / "manifest.json").write_text(json.dumps(m))
+    assert "sandboxed" in load_registry(d).errors["dummy-verified"]

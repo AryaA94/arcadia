@@ -1,0 +1,11 @@
+{
+  "key": "noise-floor",
+  "name": "Noise Floor",
+  "tagline": "Pilot an ROV down its cable. Rarer, more exact electronics answers go deeper. A new daily dive every day.",
+  "type": "sandboxed",
+  "cadence": "daily",
+  "cover": "cover.svg",
+  "minSeconds": 20,
+  "capabilities": ["wasm", "fonts"],
+  "score": { "mode": "linear", "min": 0, "max": 700, "label": "points", "higherIsBetter": true }
+}

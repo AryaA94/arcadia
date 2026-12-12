@@ -1,4 +1,4 @@
-# Noise Floor
+# Arcadia
 
 A game hub. Five tabs (Today, Arcade, League, Friends, Profile), a side nav on desktop and tabs at the thumb on phones.
 Games are folders: add one and it appears. Two kinds:
@@ -35,12 +35,13 @@ Open http://localhost:5173. The last two run in their own terminals.
 and a second browser profile makes a second player). To use real Google sign-in, put `GOOGLE_CLIENT_ID` in `.env.local`
 (see `.env.example`) and add `http://localhost:5173` and `http://localhost:8000` as authorized origins for that client.
 
-**The database** is a separate Postgres, `noisefloor_dev` on port 5433. The API refuses to start against any
+**The database** is a separate Postgres, `arcadia_dev` on port 5433. The API refuses to start against any
 non-local host or a database name that doesn't end in `_dev`/`_test`, so Westerndle's database can't be written to by accident.
 
 ## A test run, step by step
 
-1. **Today**: Number Hunt and Westerndle are listed. Sign in, play Number Hunt (the server says higher or lower),
+1. **Today**: Number Hunt, Westerndle and Noise Floor are listed (Noise Floor shows a placeholder until you install it,
+   see "Installing Noise Floor" below). Sign in, play Number Hunt (the server says higher or lower),
    then Westerndle. Each finished game shows its 0-100 score marked verified, and Today adds them up.
 2. **Arcade**: open Signal Lock, press Start, tap the target for ten seconds. The hub says
    "Saved ... Shown on your profile, not counted in leagues".
@@ -48,6 +49,19 @@ non-local host or a database name that doesn't end in `_dev`/`_test`, so Western
 4. In a second browser profile (or a private window), sign in as someone else and join with the code.
 5. **Friends**: trade friend codes; the other person accepts; you see each other's verified points for today.
 6. **Profile**: the trace shows verified scores as a solid green line and unverified as dashed amber.
+
+## Installing Noise Floor
+
+The game is a single built file (C++ compiled to WebAssembly), and the repository holds only a placeholder page for it.
+From the Noise Floor project, take `web/dist/index.html` and run, in this folder:
+
+```bash
+make import-noise-floor SRC=../noise-floor/web/dist/index.html
+```
+
+That copies the game into `games/noise-floor/` and adds the hooks (saved data, score reporting, no claude.ai leaderboard).
+Restart nothing: reload the page. A finished solo daily dive saves an unverified score out of 100; the rest of the game
+works as before. Details are at the end of `docs/ADDING_A_GAME.md`.
 
 ## Tests
 
@@ -57,7 +71,8 @@ make test
 
 runs the API tests (SQLite, no database needed), the frontend tests and the typecheck. `make test-pg` runs the same API
 tests on the Postgres test database. With the app built and running, `make build` then `make e2e` drives a real browser
-through all of the above, including the sandbox, leagues and friends.
+through all of the above, including the sandbox, leagues and friends. `e2e/noise-floor.mjs` checks what Noise Floor needs
+(WebAssembly, saved data, score reporting) against a stand-in page; its header lists the commands.
 
 ## Install it as an app (PWA)
 
@@ -75,7 +90,7 @@ backend/app/        API: registry, scoring, auth, games, leagues, profile
 backend/tools/      migrate_westerndle.py
 backend/tests/      pytest
 games/<key>/        one folder per game (manifest.json, cover, server.py + ui/ or index.html)
-sdk/                noisefloor-sdk.js, for browser games
+sdk/                arcadia-sdk.js, for browser games
 frontend/src/       shell, pages, sandbox bridge, score trace
 e2e/flow.mjs        browser test of the whole flow
 e2e/pwa.mjs         browser test of the installable-app pieces
@@ -88,5 +103,5 @@ docs/               ADDING_A_GAME.md, MIGRATION.md
   grace period isn't ported).
 - Westerndle here is the daily mode only. Photo mode, endless mode and the map aren't ported.
 - Tables are created on start with `create_all` and never altered. Before a real deployment, add Alembic migrations.
-- League windows are today, this week (from Monday) and all time, in the hub's time zone (`NOISEFLOOR_TZ`, default America/Toronto).
+- League windows are today, this week (from Monday) and all time, in the hub's time zone (`ARCADIA_TZ`, default America/Toronto).
 - Nothing is deployed.

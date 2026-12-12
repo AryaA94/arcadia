@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from .db import LoginSession, User
 
-COOKIE = "noisefloor_session"
+COOKIE = "arcadia_session"
 SESSION_DAYS = 30
 
 

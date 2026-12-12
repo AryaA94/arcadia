@@ -1,4 +1,4 @@
-"""Noise Floor API (FastAPI)."""
+"""Arcadia API (FastAPI)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .config import Settings
 from .db import init_db, make_engine, session_factory
 from .registry import load_registry
 
-log = logging.getLogger("noisefloor")
+log = logging.getLogger("arcadia")
 
 
 def create_app(settings: Settings | None = None, google_verifier=None) -> FastAPI:
@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
         yield
         engine.dispose()
 
-    app = FastAPI(title="Noise Floor API", lifespan=lifespan)
+    app = FastAPI(title="Arcadia API", lifespan=lifespan)
     app.state.settings = settings
     app.state.Session = session_factory(engine)
     app.state.engine = engine

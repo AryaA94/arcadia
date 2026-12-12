@@ -1,5 +1,5 @@
 /*
- * Noise Floor service worker. Deliberately small:
+ * Arcadia service worker. Deliberately small:
  *  - the built, hashed files under /assets are cached after first use (they never change);
  *  - page loads go to the network first, and fall back to an offline page when there is none;
  *  - the API, game files and everything else are never cached, so scores and games are always live.

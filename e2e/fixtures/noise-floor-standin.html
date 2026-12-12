@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Noise Floor (stand-in)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>body{background:#0b0d10;color:#e8eaed;font-family:VT323,monospace}</style></head>
+<body>
+<h1 id="state">starting</h1>
+<button id="board-open">Leaderboard</button>
+<button id="finish-solo">finish solo daily</button>
+<button id="finish-pass">finish pass-and-play daily</button>
+<button id="finish-course">finish course dive</button>
+<p id="post-status"></p>
+<script>
+// Same shape as the real build's loader: an async factory that compiles embedded WebAssembly.
+var createNoiseFloor=(()=>{return async function(){
+  const bytes = Uint8Array.from(atob("AGFzbQEAAAA="), c => c.charCodeAt(0)); // an empty but valid module
+  await WebAssembly.instantiate(bytes);
+  return { depth: (p) => p * 2.23, today: () => "2026-12-12", shareLine: () => "▮▮▮" };
+}})();
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const STATS_KEY = "nf-stats";
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  let NF, game = { mode: "daily", players: ["You"], results: [{ points: [100, 100, 50, 50, 25, 25, 0] }] };
+  const total = (r) => r.points.reduce((a, b) => a + b, 0);
+  const barsFor = (p) => "▮".repeat(p.length);
+  const setPostStatus = (t) => { $("post-status").textContent = t; };
+  const showLayers = () => {};
+  const saveDaily = (rec) => store.set("daily", JSON.stringify(rec));
+  const syncDailyPost = () => {};
+  const fail = (m) => { $("state").textContent = "failed: " + m; };
+
+  function finishGame() {
+    if (game.mode === "daily") saveDaily({ status: "done" });
+    game.playing = false;
+    if (game.mode === "daily") syncDailyPost();
+    showLayers("final");
+  }
+  $("finish-solo").onclick = () => { game = { ...game, mode: "daily", players: ["You"] }; finishGame(); };
+  $("finish-pass").onclick = () => { game = { ...game, mode: "daily", players: ["A", "B"] }; finishGame(); };
+  $("finish-course").onclick = () => { game = { ...game, mode: "course", players: ["You"] }; finishGame(); };
+
+  createNoiseFloor().then((mod) => {
+    NF = mod;
+    const runs = Number(store.get(STATS_KEY) || 0) + 1;
+    store.set(STATS_KEY, String(runs));
+    $("state").textContent = "ready, run " + runs + ", daily=" + (store.get("daily") || "none");
+  }).catch((e) => fail(e && e.message ? e.message : String(e)));
+})();
+</script></body></html>

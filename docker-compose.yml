@@ -4,14 +4,14 @@ services:
     image: postgres:16-alpine
     ports: ["127.0.0.1:5433:5432"]
     environment:
-      POSTGRES_USER: noisefloor
-      POSTGRES_PASSWORD: noisefloor
-      POSTGRES_DB: noisefloor_dev
+      POSTGRES_USER: arcadia
+      POSTGRES_PASSWORD: arcadia
+      POSTGRES_DB: arcadia_dev
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/tools/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U noisefloor -d noisefloor_dev"]
+      test: ["CMD-SHELL", "pg_isready -U arcadia -d arcadia_dev"]
       interval: 2s
       retries: 15
 volumes:

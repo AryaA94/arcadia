@@ -52,7 +52,7 @@ def test_session_cookie_is_httponly(client):
 @pytest.mark.parametrize("url", [
     "postgresql://u:p@ep-cool-123.us-east-2.aws.neon.tech/westerndle",
     "postgresql://u:p@localhost:5433/westerndle",
-    "postgresql://u:p@localhost:5433/noisefloor",
+    "postgresql://u:p@localhost:5433/arcadia",
 ])
 def test_dev_refuses_real_looking_databases(url):
     with pytest.raises(UnsafeDatabase):
@@ -60,17 +60,17 @@ def test_dev_refuses_real_looking_databases(url):
 
 
 def test_dev_accepts_local_dev_and_test_databases():
-    Settings(database_url="postgresql://u:p@localhost:5433/noisefloor_dev", env="dev")
-    Settings(database_url="postgres://u:p@127.0.0.1/noisefloor_test", env="test")
+    Settings(database_url="postgresql://u:p@localhost:5433/arcadia_dev", env="dev")
+    Settings(database_url="postgres://u:p@127.0.0.1/arcadia_test", env="test")
     Settings(database_url="sqlite:///x.db", env="dev")
 
 
 def test_remote_override_still_requires_dev_name():
-    Settings(database_url="postgresql://u:p@remote.example/noisefloor_dev", env="dev", allow_remote_db=True)
+    Settings(database_url="postgresql://u:p@remote.example/arcadia_dev", env="dev", allow_remote_db=True)
     with pytest.raises(UnsafeDatabase):
         Settings(database_url="postgresql://u:p@remote.example/westerndle", env="dev", allow_remote_db=True)
 
 
 def test_prod_cannot_enable_dev_login():
     with pytest.raises(UnsafeDatabase):
-        Settings(database_url="postgresql://u:p@h/noisefloor", env="prod", dev_login=True)
+        Settings(database_url="postgresql://u:p@h/arcadia", env="prod", dev_login=True)

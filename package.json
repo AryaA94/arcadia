@@ -1,5 +1,5 @@
 {
-  "name": "noise-floor",
+  "name": "arcadia",
   "private": true,
   "workspaces": ["frontend"],
   "scripts": {

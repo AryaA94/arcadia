@@ -10,6 +10,8 @@ export function SandboxFrame({ game, onSaved }: { game: Game; onSaved: () => voi
   const frame = useRef<HTMLIFrameElement>(null);
   const signedIn = useRef(false);
   signedIn.current = user !== null;
+  const storageKey = useRef("");
+  storageKey.current = `arcadia:save:${game.key}:${user?.id ?? "guest"}`;
   const [last, setLast] = useState<{ ok: boolean; points?: number; error?: string } | null>(null);
 
   const bridge = useMemo(
@@ -19,6 +21,24 @@ export function SandboxFrame({ game, onSaved }: { game: Game; onSaved: () => voi
         signedIn: () => signedIn.current,
         startRun: async () => (await api<{ runId: string }>(`/api/arcade/${game.key}/runs`, { method: "POST" })).runId,
         submit: (runId, raw, details) => api<{ points: number }>(`/api/arcade/${game.key}/runs/${runId}/score`, { method: "POST", body: { raw, details } }),
+        storage: {
+          // Kept in this browser, apart for each game and each player, so one person's saves never reach another's.
+          load: () => {
+            try {
+              const raw = JSON.parse(localStorage.getItem(storageKey.current) ?? "{}");
+              return raw && typeof raw === "object" ? (raw as Record<string, string>) : {};
+            } catch {
+              return {};
+            }
+          },
+          save: (data) => {
+            try {
+              localStorage.setItem(storageKey.current, JSON.stringify(data));
+            } catch {
+              /* storage full or blocked: the game still works, it just won't remember */
+            }
+          },
+        },
         onResult: (r) => {
           setLast(r);
           if (r.ok) onSaved();

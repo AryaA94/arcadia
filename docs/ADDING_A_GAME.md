@@ -47,7 +47,7 @@ def result(state) -> float | None: ...  # raw score once finished, else None
 def info() -> dict: ...                 # optional: static public data (e.g. an autocomplete list)
 ```
 
-`ctx` has `day` (the hub's local date), `key`, and `secret` (set `NOISEFLOOR_SECRET`). Helper modules in the folder
+`ctx` has `day` (the hub's local date), `key`, and `secret` (set `ARCADIA_SECRET`). Helper modules in the folder
 can be imported relatively (`from .logic import ...`). When `result()` returns a number, the server writes a verified
 score and the game is closed.
 
@@ -60,18 +60,50 @@ and `act(action)`, which rejects with the server's message on a bad move. See `g
 Needs `index.html`. Optional `"minSeconds"` in the manifest sets the fastest believable play; faster scores are refused.
 
 ```html
-<script src="/api/game-files/_sdk/noisefloor-sdk.js"></script>
+<script src="/api/game-files/_sdk/arcadia-sdk.js"></script>
 <script>
-  NoiseFloor.ready().then(info => { /* info.canSave is false when nobody is signed in */ });
+  Arcadia.ready().then(info => { /* info.canSave is false when nobody is signed in */ });
   // when a play ends:
-  NoiseFloor.submitScore(27).then(r => r.accepted ? console.log(r.points) : console.log(r.error));
+  Arcadia.submitScore(27).then(r => r.accepted ? console.log(r.points) : console.log(r.error));
 </script>
 ```
 
 The hub loads it in `<iframe sandbox="allow-scripts">` with a CSP that blocks all network access from the game.
-It has no cookies, no storage and no way to call the API: it can only post a score to the hub, which saves it with
+It has no cookies and no way to call the API: it can only post a score to the hub, which saves it with
 `verified = false`. Unverified scores show on the player's profile and in the Arcade, and are excluded from leagues and
 friend totals in the query itself. See `games/dummy-arcade/`.
 
+### Saved data
+
+A sandboxed frame has no `localStorage` of its own, so the SDK installs one that the hub keeps: per game and per signed-in
+player, in the hub's own browser storage, capped at 256 KB. Code that already calls `localStorage.getItem/setItem` keeps
+working. The saved data arrives with the hub's reply, so wait for it before the first read:
+`Arcadia.ready(2500).then(start)`. The timeout lets the same page run on its own outside the hub.
+
+### Capabilities
+
+The CSP is the same for every sandboxed game unless the manifest asks for more, with `"capabilities"`:
+
+| name    | what it allows                                                                  |
+|---------|---------------------------------------------------------------------------------|
+| `wasm`  | compiling WebAssembly (`'wasm-unsafe-eval'`), for games built with Emscripten, Rust or similar |
+| `fonts` | stylesheets from fonts.googleapis.com and fonts from fonts.gstatic.com           |
+
+Neither lets a game send anything anywhere: `connect-src` stays `'none'`. Anything else is refused by the registry.
+
 To use a game you've already written for the browser, add the manifest and the two SDK calls. Keep its assets in the
 folder (relative URLs work); it can't fetch from other sites.
+
+## Noise Floor
+
+`games/noise-floor/` is a real game built this way: C++ compiled to WebAssembly, in one HTML file. Its manifest asks for
+`wasm` and `fonts`, its score is the total of a solo daily dive (0 to 700, which is 7 questions at up to 100 points), and
+its answer counts and daily progress live in the hub's saved data. The hooks are added to the built file by a script, so
+a new build of the game never needs hand edits:
+
+```bash
+make import-noise-floor SRC=path/to/noise-floor/web/dist/index.html
+```
+
+The importer stops with a message if the file isn't the page it expects. Course dives, precision dives and pass-and-play
+dives report nothing, the same rule the game's own leaderboard used.

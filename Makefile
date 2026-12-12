@@ -1,6 +1,6 @@
 VENV = .venv/bin
 
-.PHONY: setup db api web test test-pg e2e build migrate-dry
+.PHONY: setup db api web test test-pg e2e build migrate-dry import-noise-floor
 
 setup:            ## one-time install
 	python3 -m venv .venv && $(VENV)/pip install -r backend/requirements-dev.txt
@@ -21,7 +21,7 @@ test:             ## all tests (SQLite for the API, so no database needed)
 	npm run typecheck
 
 test-pg:          ## API tests against the Postgres test database
-	cd backend && TEST_DATABASE_URL=postgresql://noisefloor:noisefloor@localhost:5433/noisefloor_test ../$(VENV)/python -m pytest -q
+	cd backend && TEST_DATABASE_URL=postgresql://arcadia:arcadia@localhost:5433/arcadia_test ../$(VENV)/python -m pytest -q
 
 build:            ## production frontend build; the API then serves it on :8000
 	npm run build
@@ -32,3 +32,6 @@ e2e:              ## browser test of the whole flow (needs `make build` and the 
 
 migrate-dry:      ## rehearse the Westerndle migration: make migrate-dry SOURCE=postgresql://...
 	cd backend && ../$(VENV)/python -m tools.migrate_westerndle --source "$(SOURCE)"
+
+import-noise-floor: ## install the Noise Floor game: make import-noise-floor SRC=path/to/web/dist/index.html
+	cd backend && ../$(VENV)/python -m tools.import_noise_floor "$(abspath $(SRC))"

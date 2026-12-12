@@ -1,14 +1,14 @@
-"""Copy Westerndle's users, scores and imported stats into the Noise Floor database.
+"""Copy Westerndle's users, scores and imported stats into the Arcadia database.
 
     python -m tools.migrate_westerndle --source <westerndle db url>            # dry run: does everything, then rolls back
     python -m tools.migrate_westerndle --source <westerndle db url> --apply    # keeps it
 
 Safe by design:
   * The source is opened read-only (SQLite mode=ro, PostgreSQL read-only transactions). Westerndle is never written to.
-  * The target must pass the same dev/test database guard as the app unless NOISEFLOOR_ENV=prod.
+  * The target must pass the same dev/test database guard as the app unless ARCADIA_ENV=prod.
   * People are matched on google_sub, Google's stable account id, never on email or row id.
   * It is idempotent: run it twice and the second run adds nothing.
-  * Existing Noise Floor users and scores are never overwritten.
+  * Existing Arcadia users and scores are never overwritten.
   * Imported scores are UNVERIFIED by default (visible on profiles, excluded from leagues). --mark-verified opts in.
   * It ends by checking, per person, that points copied equal points read. A mismatch exits 1 and rolls back.
 
@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, assert_safe_database, normalize_url
 from app.db import ImportedStats, Score, User, init_db, make_engine
 
-# Westerndle game_key -> (Noise Floor game_key, highest raw score). Points become raw / max * 100.
+# Westerndle game_key -> (Arcadia game_key, highest raw score). Points become raw / max * 100.
 GAME_MAP = {
     "westerndle:daily": ("westerndle", 7),
     "westerndle:photo": ("westerndle-photo", 5),
@@ -144,7 +144,7 @@ def migrate(source, session: Session, mark_unverified: bool = True) -> Report:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", required=True, help="Westerndle's database URL (opened read-only)")
-    ap.add_argument("--target", help="Noise Floor database URL (default: NOISEFLOOR_DATABASE_URL)")
+    ap.add_argument("--target", help="Arcadia database URL (default: ARCADIA_DATABASE_URL)")
     ap.add_argument("--apply", action="store_true", help="keep the changes (default: dry run, rolled back)")
     ap.add_argument("--mark-verified", action="store_true", help="import scores as verified so they count in leagues (default: unverified)")
     args = ap.parse_args(argv)

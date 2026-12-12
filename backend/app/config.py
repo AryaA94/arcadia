@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "db", "postgres"}
-DEFAULT_DEV_URL = "postgresql://noisefloor:noisefloor@localhost:5433/noisefloor_dev"
+DEFAULT_DEV_URL = "postgresql://arcadia:arcadia@localhost:5433/arcadia_dev"
 
 
 class UnsafeDatabase(RuntimeError):
@@ -37,7 +37,7 @@ def assert_safe_database(url: str, env: str, allow_remote: bool = False) -> None
     if not allow_remote and parsed.hostname not in LOCAL_HOSTS:
         raise UnsafeDatabase(
             f"Refusing to use database host '{parsed.hostname}' in env '{env}'. "
-            "Development uses a local database; set NOISEFLOOR_ALLOW_REMOTE_DB=1 to override."
+            "Development uses a local database; set ARCADIA_ALLOW_REMOTE_DB=1 to override."
         )
     if not (name.endswith("_dev") or name.endswith("_test")):
         raise UnsafeDatabase(f"Refusing database '{name}' in env '{env}': dev and test databases must end in _dev or _test.")
@@ -45,16 +45,16 @@ def assert_safe_database(url: str, env: str, allow_remote: bool = False) -> None
 
 @dataclass
 class Settings:
-    database_url: str = field(default_factory=lambda: os.environ.get("NOISEFLOOR_DATABASE_URL", DEFAULT_DEV_URL))
-    env: str = field(default_factory=lambda: os.environ.get("NOISEFLOOR_ENV", "dev"))
-    secret: str = field(default_factory=lambda: os.environ.get("NOISEFLOOR_SECRET", "dev-secret-change-me"))
+    database_url: str = field(default_factory=lambda: os.environ.get("ARCADIA_DATABASE_URL", DEFAULT_DEV_URL))
+    env: str = field(default_factory=lambda: os.environ.get("ARCADIA_ENV", "dev"))
+    secret: str = field(default_factory=lambda: os.environ.get("ARCADIA_SECRET", "dev-secret-change-me"))
     google_client_id: str | None = field(default_factory=lambda: os.environ.get("GOOGLE_CLIENT_ID") or None)
-    timezone: str = field(default_factory=lambda: os.environ.get("NOISEFLOOR_TZ", "America/Toronto"))
-    games_dir: Path = field(default_factory=lambda: Path(os.environ.get("NOISEFLOOR_GAMES_DIR", ROOT / "games")))
+    timezone: str = field(default_factory=lambda: os.environ.get("ARCADIA_TZ", "America/Toronto"))
+    games_dir: Path = field(default_factory=lambda: Path(os.environ.get("ARCADIA_GAMES_DIR", ROOT / "games")))
     sdk_dir: Path = field(default_factory=lambda: ROOT / "sdk")
-    static_dir: Path = field(default_factory=lambda: Path(os.environ.get("NOISEFLOOR_STATIC", ROOT / "frontend" / "dist")))
+    static_dir: Path = field(default_factory=lambda: Path(os.environ.get("ARCADIA_STATIC", ROOT / "frontend" / "dist")))
     dev_login: bool | None = None  # None = on in dev, off elsewhere
-    allow_remote_db: bool = field(default_factory=lambda: os.environ.get("NOISEFLOOR_ALLOW_REMOTE_DB") == "1")
+    allow_remote_db: bool = field(default_factory=lambda: os.environ.get("ARCADIA_ALLOW_REMOTE_DB") == "1")
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):

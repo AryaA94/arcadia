@@ -1,4 +1,4 @@
-"""Westerndle, the daily campus-building guessing game, as a verified Noise Floor game.
+"""Westerndle, the daily campus-building guessing game, as a verified Arcadia game.
 
 The answer lives only in the server-held state. The browser sees feedback on each guess and, once
 the game is over, the answer. Scoring matches Westerndle: a win is guesses left plus one (1 to 7),

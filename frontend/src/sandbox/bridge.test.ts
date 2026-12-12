@@ -1,17 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
-import { Bridge, PROTOCOL } from "./bridge";
+import { Bridge, PROTOCOL, STORAGE_MAX_BYTES } from "./bridge";
 
-function setup(over: Partial<{ signedIn: boolean; submit: () => Promise<{ points: number }> }> = {}) {
+function setup(over: Partial<{ signedIn: boolean; submit: () => Promise<{ points: number }>; saved: Record<string, string> }> = {}) {
   const frame = { postMessage: vi.fn() } as unknown as Window;
   let n = 0;
   const startRun = vi.fn(async () => `run-${++n}`);
   const submit = vi.fn(over.submit ?? (async () => ({ points: 42 })));
   const onResult = vi.fn();
-  const bridge = new Bridge({ frameWindow: () => frame, signedIn: () => over.signedIn ?? true, startRun, submit, onResult });
+  let disk: Record<string, string> = over.saved ?? {};
+  const save = vi.fn((d: Record<string, string>) => { disk = d; });
+  const bridge = new Bridge({ frameWindow: () => frame, signedIn: () => over.signedIn ?? true, startRun, submit, onResult, storage: { load: () => disk, save } });
   const send = (data: unknown, o: { source?: unknown; origin?: string } = {}) =>
     bridge.onMessage({ source: "source" in o ? o.source : frame, origin: o.origin ?? "null", data });
   const posted = () => (frame.postMessage as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0]);
-  return { bridge, frame, send, startRun, submit, onResult, posted };
+  return { bridge, frame, send, startRun, submit, onResult, posted, save, disk: () => disk };
 }
 const msg = (type: string, extra = {}) => ({ nf: PROTOCOL, type, ...extra });
 
@@ -20,7 +22,7 @@ describe("sandbox bridge", () => {
     const t = setup();
     await t.send(msg("ready"));
     expect(t.startRun).toHaveBeenCalledOnce();
-    expect(t.posted()).toEqual([{ nf: 1, type: "init", canSave: true }]);
+    expect(t.posted()).toEqual([{ nf: 1, type: "init", canSave: true, storage: {} }]);
   });
 
   it("tells a signed-out game it can't save, and starts no run", async () => {
@@ -78,5 +80,52 @@ describe("sandbox bridge", () => {
     await t.send(msg("ready"));
     await t.send(msg("score", { id: 4, raw: 999 }));
     expect(t.posted()).toContainEqual({ nf: 1, type: "result", id: 4, ok: false, error: "score must be between 0 and 60" });
+  });
+
+  describe("saved data", () => {
+    it("sends what is saved along with init", async () => {
+      const t = setup({ saved: { stats: "abc" } });
+      await t.send(msg("ready"));
+      expect(t.posted()[0]).toMatchObject({ type: "init", storage: { stats: "abc" } });
+    });
+
+    it("saves what the game writes, removes and clears", async () => {
+      const t = setup();
+      await t.send(msg("ready"));
+      await t.send(msg("storage", { op: "set", key: "a", value: "1" }));
+      await t.send(msg("storage", { op: "set", key: "b", value: "2" }));
+      expect(t.disk()).toEqual({ a: "1", b: "2" });
+      await t.send(msg("storage", { op: "remove", key: "a" }));
+      expect(t.disk()).toEqual({ b: "2" });
+      await t.send(msg("storage", { op: "clear" }));
+      expect(t.disk()).toEqual({});
+    });
+
+    it("keeps writes made before the next init, and rereads when a frame reloads", async () => {
+      const t = setup({ saved: { x: "old" } });
+      await t.send(msg("ready"));
+      await t.send(msg("storage", { op: "set", key: "x", value: "new" }));
+      await t.send(msg("score", { id: 1, raw: 1 })); // re-announces without rereading the disk
+      expect(t.posted().filter((m) => m.type === "init").pop()).toMatchObject({ storage: { x: "new" } });
+    });
+
+    it("ignores malformed or oversized writes", async () => {
+      const t = setup();
+      await t.send(msg("ready"));
+      await t.send(msg("storage", { op: "set", key: "", value: "1" }));
+      await t.send(msg("storage", { op: "set", key: "k".repeat(129), value: "1" }));
+      await t.send(msg("storage", { op: "set", key: "n", value: 5 }));
+      await t.send(msg("storage", { op: "explode", key: "n", value: "5" }));
+      await t.send(msg("storage", { op: "set", key: "big", value: "x".repeat(STORAGE_MAX_BYTES + 1) }));
+      expect(t.save).not.toHaveBeenCalled();
+      await t.send(msg("storage", { op: "set", key: "ok", value: "fine" }));
+      expect(t.disk()).toEqual({ ok: "fine" });
+    });
+
+    it("only listens to its own frame", async () => {
+      const t = setup();
+      await t.send(msg("storage", { op: "set", key: "a", value: "1" }), { source: {} });
+      expect(t.save).not.toHaveBeenCalled();
+    });
   });
 });

@@ -17,12 +17,14 @@ from pathlib import Path
 
 from .scoring import ScoreRuleError, validate_rule
 
-log = logging.getLogger("noisefloor.registry")
+log = logging.getLogger("arcadia.registry")
 KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,38}$")
 TYPES = ("verified", "sandboxed")
 CADENCES = ("daily", "anytime")
 VERIFIED_FUNCTIONS = ("new_game", "view", "act", "result")
 COVER_EXTENSIONS = (".svg", ".png", ".jpg", ".jpeg", ".webp")
+# What a sandboxed game may ask for beyond plain scripts: compile WebAssembly, load Google Fonts. Nothing else.
+CAPABILITIES = ("wasm", "fonts")
 
 
 class RegistryError(ValueError):
@@ -40,6 +42,7 @@ class GameDef:
     score: dict
     folder: Path
     min_seconds: float = 0.0  # sandboxed games: fastest believable play
+    capabilities: tuple[str, ...] = ()  # sandboxed games: extra things the page's CSP lets it do
     module: types.ModuleType | None = field(default=None, compare=False, repr=False)
 
     @property
@@ -102,6 +105,11 @@ def load_game(folder: Path) -> GameDef:
         validate_rule(m["score"])
     except ScoreRuleError as e:
         raise RegistryError(str(e))
+    caps = m.get("capabilities", [])
+    if not isinstance(caps, list) or any(c not in CAPABILITIES for c in caps):
+        raise RegistryError(f"capabilities must be a list drawn from {CAPABILITIES}")
+    if caps and m["type"] == "verified":
+        raise RegistryError("capabilities only apply to sandboxed games")
     module = None
     if m["type"] == "verified":
         if not (folder / "server.py").is_file():
@@ -114,7 +122,7 @@ def load_game(folder: Path) -> GameDef:
         raise RegistryError("sandboxed games need index.html")
     return GameDef(
         key=key, name=str(m["name"]), tagline=str(m.get("tagline", "")), type=m["type"], cadence=m["cadence"],
-        cover=cover, score=m["score"], folder=folder, min_seconds=float(m.get("minSeconds", 0)), module=module,
+        cover=cover, score=m["score"], folder=folder, min_seconds=float(m.get("minSeconds", 0)), capabilities=tuple(dict.fromkeys(caps)), module=module,
     )
 
 

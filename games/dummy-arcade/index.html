@@ -23,7 +23,7 @@
     <div id="overlay"><div id="msg">Tap the target as it jumps. Ten seconds.</div><small id="save"></small><button id="go">Start</button></div>
   </div>
 </div>
-<script src="/api/game-files/_sdk/noisefloor-sdk.js"></script>
+<script src="/api/game-files/_sdk/arcadia-sdk.js"></script>
 <script>
   var hits = 0, endAt = 0, timer = null, canSave = false;
   var $ = function (id) { return document.getElementById(id); };
@@ -31,8 +31,8 @@
     canSave = info.canSave;
     $("save").textContent = canSave ? "Your score will be saved as unverified." : "Sign in to the hub to save scores.";
   }
-  NoiseFloor.ready().then(status);
-  NoiseFloor.onStart(function (info) { canSave = info.canSave; });
+  Arcadia.ready().then(status);
+  Arcadia.onStart(function (info) { canSave = info.canSave; });
 
   function jump() {
     var f = $("field"), t = $("target");
@@ -55,7 +55,7 @@
     $("msg").textContent = "Time. " + hits + " hits.";
     $("go").textContent = "Play again"; $("overlay").style.display = "flex";
     if (!canSave) return;
-    NoiseFloor.submitScore(hits).then(function (r) {
+    Arcadia.submitScore(hits).then(function (r) {
       $("save").textContent = r.accepted ? "Saved as unverified: " + r.points + " / 100." : "Not saved: " + r.error;
     });
   }

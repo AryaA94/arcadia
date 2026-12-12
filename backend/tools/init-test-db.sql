@@ -1,1 +1,1 @@
-CREATE DATABASE noisefloor_test;
+CREATE DATABASE arcadia_test;
