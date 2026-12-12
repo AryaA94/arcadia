@@ -1,0 +1,1290 @@
+{
+  "_note": "Coordinates come from OpenStreetMap (tools/osm_sync.py). year_built and size_sqft (gross floor area) come from Western's Facilities Management building list (tools/fm_sync.py) and are null where Western doesn't list them; the game treats null as unknown and never uses such a building as an answer. 'category' is the game's own classification by main use, not an official label. 'photo' is a file in backend/data/photos with a matching photo_credit and photo_source.",
+  "buildings": [
+    {
+      "id": "uc",
+      "name": "University College",
+      "aliases": [
+        "UC"
+      ],
+      "lat": 43.00862,
+      "lon": -81.27326,
+      "category": "Academic",
+      "year_built": 1922,
+      "osm_name": "University College",
+      "zone": "Core",
+      "photo": "uc.jpg",
+      "photo_credit": "Balcer, CC BY 2.5, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:University_College_Building_University_of_Western_Ontario_1.jpg",
+      "photo_focus": [
+        0.76,
+        0.4
+      ],
+      "fm_name": "University College",
+      "size_sqft": 117534,
+      "floors": 3,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "mc",
+      "name": "Middlesex College",
+      "aliases": [
+        "MC"
+      ],
+      "lat": 43.00938,
+      "lon": -81.27038,
+      "category": "Academic",
+      "year_built": 1959,
+      "osm_name": "Middlesex College",
+      "zone": "Core",
+      "photo": "mc.jpg",
+      "photo_credit": "Better Than Bacon, CC BY 2.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Middlesex_College,_University_of_Western_Ontario.jpg",
+      "fm_name": "Middlesex College",
+      "size_sqft": 109248,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "pab",
+      "name": "Physics and Astronomy Building",
+      "aliases": [
+        "PAB",
+        "Physics"
+      ],
+      "lat": 43.00976,
+      "lon": -81.27261,
+      "category": "Science",
+      "year_built": 1922,
+      "osm_name": "Physics Building",
+      "zone": "Core",
+      "photo": "pab.jpg",
+      "photo_credit": "R.schneider101, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:UWO_Physics_and_Astronomy_building.jpg",
+      "fm_name": "Physics and Astronomy Building",
+      "size_sqft": 106301,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "nsc",
+      "name": "Natural Sciences Centre",
+      "aliases": [
+        "NSC",
+        "Taylor Library"
+      ],
+      "lat": 43.01058,
+      "lon": -81.27313,
+      "category": "Science",
+      "year_built": 1964,
+      "osm_name": "Natural Sciences Building",
+      "zone": "North",
+      "photo": "nsc.jpg",
+      "photo_credit": "Balcer, CC BY 2.5, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Natural_Sciences_Building_University_of_Western_Ontario_1.jpg",
+      "photo_focus": [
+        0.6,
+        0.55
+      ],
+      "fm_name": "Natural Sciences Centre",
+      "size_sqft": 177514,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "bgs",
+      "name": "Biological and Geological Sciences Building",
+      "aliases": [
+        "BGS"
+      ],
+      "lat": 43.01072,
+      "lon": -81.2722,
+      "category": "Science",
+      "year_built": 1957,
+      "osm_name": "Biological & Geological Sciences",
+      "zone": "North",
+      "fm_name": "Biological & Geological Sciences Building",
+      "size_sqft": 221097,
+      "floors": 5,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "chb",
+      "name": "Chemistry Building",
+      "aliases": [
+        "ChB",
+        "Chem"
+      ],
+      "lat": 43.01142,
+      "lon": -81.27276,
+      "category": "Science",
+      "year_built": 1963,
+      "osm_name": "Chemistry Building",
+      "zone": "North",
+      "fm_name": "Chemistry Building",
+      "size_sqft": 115267,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "th",
+      "name": "Thames Hall",
+      "aliases": [
+        "TH"
+      ],
+      "lat": 43.00688,
+      "lon": -81.27437,
+      "category": "Services",
+      "year_built": 1948,
+      "osm_name": "Thames Hall",
+      "zone": "Core",
+      "photo": "th.jpg",
+      "photo_credit": "Flibirigit, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Thames_Hall_at_the_University_of_Western_Ontario.jpg",
+      "photo_focus": [
+        0.8,
+        0.62
+      ],
+      "fm_name": "Thames Hall",
+      "size_sqft": 92680,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "stvh",
+      "name": "Stevenson Hall",
+      "aliases": [
+        "StvH"
+      ],
+      "lat": 43.00849,
+      "lon": -81.27414,
+      "category": "Academic",
+      "year_built": 1954,
+      "osm_name": "Stevenson Hall",
+      "zone": "Core",
+      "fm_name": "Stevenson Hall",
+      "fm_year_label": "Stevenson Hall",
+      "size_sqft": 125338,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "lwh",
+      "name": "Lawson Hall",
+      "aliases": [
+        "LwH"
+      ],
+      "lat": 43.00897,
+      "lon": -81.27384,
+      "category": "Academic",
+      "year_built": null,
+      "osm_name": "Lawson Hall",
+      "zone": "Core",
+      "fm_name": "Lawson Hall",
+      "size_sqft": 125338,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "tc",
+      "name": "Talbot College",
+      "aliases": [
+        "TC"
+      ],
+      "lat": 43.00738,
+      "lon": -81.27062,
+      "category": "Arts",
+      "year_built": 1964,
+      "osm_name": "Talbot College",
+      "zone": "Core",
+      "fm_name": "Talbot College",
+      "size_sqft": 128331,
+      "floors": 5,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "mb",
+      "name": "Music Building",
+      "aliases": [
+        "MB",
+        "Don Wright Faculty of Music"
+      ],
+      "lat": 43.00677,
+      "lon": -81.27104,
+      "category": "Arts",
+      "year_built": 1970,
+      "osm_name": "Music Building",
+      "zone": "Core",
+      "fm_name": "Music Building",
+      "size_sqft": 109364,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ucc",
+      "name": "University Community Centre",
+      "aliases": [
+        "UCC",
+        "The Spoke",
+        "The Wave"
+      ],
+      "lat": 43.00868,
+      "lon": -81.27617,
+      "category": "Student Life",
+      "year_built": 1971,
+      "osm_name": "University Community Center",
+      "zone": "Core",
+      "photo": "ucc.jpg",
+      "photo_credit": "Adam Bishop, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:University_Community_Centre,_UWO.jpg",
+      "fm_name": "University Community Centre",
+      "size_sqft": 381020,
+      "floors": 4,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "wl",
+      "name": "D.B. Weldon Library",
+      "aliases": [
+        "Weldon",
+        "WL"
+      ],
+      "lat": 43.00773,
+      "lon": -81.27564,
+      "category": "Library",
+      "year_built": 1968,
+      "osm_name": "Weldon Library",
+      "zone": "Core",
+      "photo": "wl.jpg",
+      "photo_credit": "Balcer, CC BY 2.5, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:D_B_Weldon_Library_University_of_Western_Ontario_1.jpg",
+      "fm_name": "Weldon Library (D.B. Weldon)",
+      "size_sqft": 255363,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ssc",
+      "name": "Social Science Centre",
+      "aliases": [
+        "SSC"
+      ],
+      "lat": 43.00932,
+      "lon": -81.27534,
+      "category": "Academic",
+      "year_built": 1970,
+      "osm_name": "Social Science Center",
+      "zone": "Core",
+      "photo": "ssc.jpg",
+      "photo_credit": "Tarekmech, CC BY-SA 3.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Socialscienceuwo.jpg",
+      "fm_name": "Social Science Centre",
+      "size_sqft": 376221,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "sh",
+      "name": "Somerville House",
+      "aliases": [
+        "SH"
+      ],
+      "lat": 43.00769,
+      "lon": -81.2741,
+      "category": "Student Life",
+      "year_built": 1955,
+      "osm_name": "Somerville House",
+      "zone": "Core",
+      "fm_name": "Somerville House",
+      "size_sqft": 105951,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ahb",
+      "name": "Arthur and Sonia Labatt Health Sciences Building",
+      "aliases": [
+        "HSB",
+        "Labatt Health Sciences"
+      ],
+      "lat": 43.00535,
+      "lon": -81.27286,
+      "category": "Health",
+      "year_built": 2003,
+      "osm_name": "Health Sciences Building",
+      "zone": "South",
+      "fm_name": "Health Science Building (Arthur and Sonia Labatt)",
+      "size_sqft": 82418,
+      "floors": 8,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "fnb",
+      "name": "FIMS and Nursing Building",
+      "aliases": [
+        "FNB"
+      ],
+      "lat": 43.00605,
+      "lon": -81.27256,
+      "category": "Academic",
+      "year_built": 2016,
+      "osm_name": "FIMS & Nursing Building",
+      "zone": "South",
+      "photo": "fnb.jpg",
+      "photo_credit": "Shifre, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Western%27s_FIMS_%26_Nursing_Building.jpg",
+      "photo_focus": [
+        0.45,
+        0.3
+      ],
+      "fm_name": "FIMS & Nursing Building",
+      "size_sqft": 139040,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "wsrc",
+      "name": "Western Student Recreation Centre",
+      "aliases": [
+        "WSRC",
+        "Rec Centre"
+      ],
+      "lat": 43.00312,
+      "lon": -81.27425,
+      "category": "Athletics",
+      "year_built": 2007,
+      "osm_name": "Western Student Recreation Centre",
+      "zone": "South",
+      "fm_name": "Western Student Recreation Centre",
+      "size_sqft": 163280,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ah",
+      "name": "Alumni Hall",
+      "aliases": [
+        "AH"
+      ],
+      "lat": 43.00594,
+      "lon": -81.27455,
+      "category": "Athletics",
+      "year_built": 1965,
+      "osm_name": "Alumni Hall",
+      "zone": "South",
+      "photo": "ah.jpg",
+      "photo_credit": "Mikerussell, CC BY-SA 3.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:AlumniHallWestern.jpg",
+      "photo_focus": [
+        0.22,
+        0.45
+      ],
+      "fm_name": "Alumni Hall",
+      "size_sqft": 76226,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "vac",
+      "name": "John Labatt Visual Arts Centre",
+      "aliases": [
+        "VAC",
+        "Visual Arts Centre"
+      ],
+      "lat": 43.01087,
+      "lon": -81.26992,
+      "category": "Arts",
+      "year_built": 1993,
+      "osm_name": "John Labatt Visual Art Centre",
+      "zone": "North",
+      "fm_name": "Visual Arts Centre (John Labatt)",
+      "fm_year_label": "Visual Arts Centre",
+      "size_sqft": 77206,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "seb",
+      "name": "Spencer Engineering Building",
+      "aliases": [
+        "SEB",
+        "Engineering"
+      ],
+      "lat": 43.00518,
+      "lon": -81.27591,
+      "category": "Engineering",
+      "year_built": 1957,
+      "osm_name": "Spencer Engineering Building",
+      "zone": "South",
+      "photo": "seb.jpg",
+      "photo_credit": "R.schneider101, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:SEB_Front_Tower.jpg",
+      "photo_focus": [
+        0.22,
+        0.4
+      ],
+      "fm_name": "Spencer Engineering Building (Alexander Charles)",
+      "size_sqft": 256170,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "teb",
+      "name": "Thompson Engineering Building",
+      "aliases": [
+        "TEB"
+      ],
+      "lat": 43.00425,
+      "lon": -81.27533,
+      "category": "Engineering",
+      "year_built": 2002,
+      "osm_name": "Thompson Engineering Building",
+      "zone": "South",
+      "fm_name": "Thompson Engineering Building",
+      "size_sqft": 98179,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "aceb",
+      "name": "Amit Chakma Engineering Building",
+      "aliases": [
+        "ACEB"
+      ],
+      "lat": 43.00423,
+      "lon": -81.27631,
+      "category": "Engineering",
+      "year_built": 2016,
+      "osm_name": "Amit Chakma Engineering Building",
+      "zone": "South",
+      "fm_name": "Amit Chakma Engineering Building",
+      "fm_year_label": "Spencer Engineering Building Addition",
+      "size_sqft": 103710,
+      "floors": 4,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "cmlp",
+      "name": "Claudette MacKay-Lassonde Pavilion",
+      "aliases": [
+        "CMLP"
+      ],
+      "lat": 43.00499,
+      "lon": -81.27542,
+      "category": "Engineering",
+      "year_built": 2008,
+      "osm_name": "Claudette Mackay-Lassonde Pavilion",
+      "zone": "South",
+      "fm_name": "Claudette MacKay-Lassonde Pavilion",
+      "fm_year_label": "Spencer Enigeering Building Addition",
+      "size_sqft": 256170,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "msb",
+      "name": "Medical Sciences Building",
+      "aliases": [
+        "MSB",
+        "Med Sci"
+      ],
+      "lat": 43.01025,
+      "lon": -81.27457,
+      "category": "Health",
+      "year_built": 1963,
+      "osm_name": "Medical Sciences Building",
+      "zone": "North",
+      "fm_name": "Medical Science Building",
+      "size_sqft": 186368,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "dsb",
+      "name": "Dental Sciences Building",
+      "aliases": [
+        "DSB",
+        "Dental"
+      ],
+      "lat": 43.01102,
+      "lon": -81.27472,
+      "category": "Health",
+      "year_built": 1966,
+      "osm_name": "Dental Sciences Building",
+      "zone": "North",
+      "fm_name": "Dental Sciences Building",
+      "size_sqft": 251885,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "wirb",
+      "name": "Western Interdisciplinary Research Building",
+      "aliases": [
+        "WIRB"
+      ],
+      "lat": 43.01175,
+      "lon": -81.271,
+      "category": "Research",
+      "year_built": 2018,
+      "osm_name": "Western Interdisciplinary Research Building",
+      "zone": "North",
+      "fm_name": "Western Interdisciplinary Research Building",
+      "size_sqft": 130620,
+      "floors": 7,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ivey",
+      "name": "Richard Ivey Building",
+      "aliases": [
+        "Ivey",
+        "Ivey Business School"
+      ],
+      "lat": 43.00443,
+      "lon": -81.27804,
+      "category": "Academic",
+      "year_built": 2012,
+      "osm_name": "Richard Ivey Building",
+      "zone": "South",
+      "photo": "ivey.jpg",
+      "photo_credit": "Chad0119, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Ivey_Business_School_.jpg",
+      "photo_focus": [
+        0.6,
+        0.62
+      ],
+      "fm_name": "Ivey Building (Richard Ivey)",
+      "size_sqft": 280747,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "robarts",
+      "name": "Robarts Research Institute",
+      "aliases": [
+        "Robarts"
+      ],
+      "lat": 43.01184,
+      "lon": -81.27372,
+      "category": "Research",
+      "year_built": 1986,
+      "osm_name": "Robarts Research Institute",
+      "zone": "North",
+      "photo": "robarts.jpg",
+      "photo_credit": "JE_at_UWO, public domain, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Robartsri.jpg",
+      "fm_name": "Robarts Research Institute",
+      "size_sqft": 205174,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ta",
+      "name": "Thompson Arena",
+      "aliases": [
+        "Thompson Rec",
+        "Arena"
+      ],
+      "lat": 43.00305,
+      "lon": -81.27543,
+      "category": "Athletics",
+      "year_built": 1974,
+      "osm_name": "Thompson Arena",
+      "zone": "South",
+      "fm_name": "Thompson Recreation and Athletic Centre",
+      "size_sqft": 101872,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ssb",
+      "name": "Support Services Building",
+      "aliases": [
+        "SSB"
+      ],
+      "lat": 43.01055,
+      "lon": -81.27854,
+      "category": "Services",
+      "year_built": 2007,
+      "osm_name": "Support Services Building",
+      "zone": "North",
+      "fm_name": "Support Services Building",
+      "size_sqft": 160000,
+      "floors": 6,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "smh",
+      "name": "Saugeen-Maitland Hall",
+      "aliases": [
+        "Saugeen",
+        "SMH"
+      ],
+      "lat": 43.01148,
+      "lon": -81.27907,
+      "category": "Residence",
+      "year_built": 1967,
+      "osm_name": "Saugeen Maitland Hall (Residence)",
+      "zone": "Residence",
+      "photo": "smh.jpg",
+      "photo_credit": "Rawr, CC BY-SA 3.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Saugeen-Maitland_Hall.jpg",
+      "fm_name": "Saugeen-Maitland Hall Residence",
+      "size_sqft": 308804,
+      "floors": 13,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "dh",
+      "name": "Delaware Hall",
+      "aliases": [
+        "Delaware"
+      ],
+      "lat": 43.00865,
+      "lon": -81.26891,
+      "category": "Residence",
+      "year_built": 1965,
+      "osm_name": "Delaware Hall (Residence)",
+      "zone": "Residence",
+      "fm_name": "Delaware Hall Residence",
+      "size_sqft": 174115,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "medway",
+      "name": "Medway Hall",
+      "aliases": [
+        "Medway"
+      ],
+      "lat": 43.00788,
+      "lon": -81.26375,
+      "category": "Residence",
+      "year_built": 1958,
+      "osm_name": "Medway Hall (Residence)",
+      "zone": "Residence",
+      "photo": "medway.jpg",
+      "photo_credit": "Philip Rees, CC BY-SA 3.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Medway_Quad.JPG",
+      "photo_focus": [
+        0.55,
+        0.32
+      ],
+      "fm_name": "Medway Hall Residence",
+      "size_sqft": 125613,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "sydenham",
+      "name": "Sydenham Hall",
+      "aliases": [
+        "Sydenham"
+      ],
+      "lat": 43.00746,
+      "lon": -81.26494,
+      "category": "Residence",
+      "year_built": 1962,
+      "osm_name": "Sydenham Hall (Residence)",
+      "zone": "Residence",
+      "photo": "sydenham.jpg",
+      "photo_credit": "Philip Rees, CC BY-SA 3.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Sydenham_Quad.JPG",
+      "fm_name": "Sydenham Hall Residence",
+      "size_sqft": 122807,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "eh",
+      "name": "Elgin Hall",
+      "aliases": [
+        "Elgin"
+      ],
+      "lat": 43.00831,
+      "lon": -81.26495,
+      "category": "Residence",
+      "year_built": 1998,
+      "osm_name": "Elgin Hall (Residence)",
+      "zone": "Residence",
+      "fm_name": "Elgin Hall Residence",
+      "size_sqft": 195625,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "oh",
+      "name": "Ontario Hall",
+      "aliases": [
+        "Ontario"
+      ],
+      "lat": 43.00043,
+      "lon": -81.27927,
+      "category": "Residence",
+      "year_built": 2013,
+      "osm_name": "Ontario Hall",
+      "zone": "Residence",
+      "fm_name": "Ontario Hall Residence",
+      "size_sqft": 367600,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "huron",
+      "name": "Huron University College",
+      "aliases": [
+        "Huron",
+        "Huron University"
+      ],
+      "lat": 43.00871,
+      "lon": -81.27837,
+      "category": "Academic",
+      "year_built": null,
+      "osm_name": "Huron University College",
+      "affiliate": true,
+      "zone": "Affiliate",
+      "size_sqft": null
+    },
+    {
+      "id": "brescia",
+      "name": "Brescia University College",
+      "aliases": [
+        "Brescia"
+      ],
+      "lat": 43.00389,
+      "lon": -81.28333,
+      "category": "Academic",
+      "year_built": null,
+      "osm_name": "Brescia University College",
+      "affiliate": true,
+      "zone": "Affiliate",
+      "photo": "brescia.jpg",
+      "photo_credit": "Ken Eckert, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Brescia_Campus_at_University_of_Western_Ontario.jpg",
+      "size_sqft": null
+    },
+    {
+      "id": "cronyn",
+      "name": "Cronyn Observatory",
+      "aliases": [
+        "Observatory"
+      ],
+      "osm_name": "Cronyn Observatory",
+      "category": "Science",
+      "year_built": 1939,
+      "lat": 43.00559,
+      "lon": -81.27523,
+      "zone": "South",
+      "photo": "cronyn.jpg",
+      "photo_credit": "Avocet7, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Cronyn_observatory_building_and_Gibbs_heliochronometer_(sundial).jpg",
+      "photo_focus": [
+        0.55,
+        0.45
+      ],
+      "fm_name": "Cronyn Observatory",
+      "size_sqft": 1416,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "wssb",
+      "name": "Western Student Services Building",
+      "aliases": [
+        "WSSB",
+        "Student Services"
+      ],
+      "osm_name": "Western Student Services Building",
+      "category": "Services",
+      "year_built": 2009,
+      "lat": 43.00822,
+      "lon": -81.27662,
+      "zone": "Core",
+      "fm_name": "Western Student Services Building",
+      "size_sqft": null,
+      "floors": 4,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "essex",
+      "name": "Essex Hall",
+      "aliases": [
+        "Essex"
+      ],
+      "osm_name": "Essex Hall",
+      "category": "Residence",
+      "year_built": 1995,
+      "lat": 43.00134,
+      "lon": -81.27563,
+      "zone": "Residence",
+      "fm_name": "Essex Hall Residence",
+      "size_sqft": 211641,
+      "floors": 8,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "bayfield",
+      "name": "Bayfield Hall",
+      "aliases": [
+        "Bayfield"
+      ],
+      "osm_name": "Bayfield Hall (Residence)",
+      "category": "Residence",
+      "year_built": 1967,
+      "lat": 43.01266,
+      "lon": -81.27878,
+      "zone": "Residence",
+      "fm_name": "Bayfield Hall Residence",
+      "size_sqft": 231480,
+      "floors": 14,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "arts",
+      "name": "Arts and Humanities Building",
+      "aliases": [
+        "AHB",
+        "Arts & Humanities"
+      ],
+      "osm_name": "Arts & Humanities",
+      "category": "Academic",
+      "year_built": 1956,
+      "lat": 43.0074,
+      "lon": -81.27288,
+      "zone": "Core",
+      "photo": "arts.jpg",
+      "photo_credit": "Emmaclarke85, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:Arts_and_Humanities_Building.jpg",
+      "photo_focus": [
+        0.3,
+        0.38
+      ],
+      "fm_name": "Arts & Humanities Building",
+      "size_sqft": 111325,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "law",
+      "name": "Law Building",
+      "aliases": [
+        "Law School",
+        "Josephine Spencer Niblett",
+        "Law"
+      ],
+      "osm_name": "Law School",
+      "category": "Academic",
+      "year_built": 1960,
+      "lat": 43.00659,
+      "lon": -81.2761,
+      "zone": "Core",
+      "photo": "law.jpg",
+      "photo_credit": "Mikerussell, CC BY-SA 3.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:WesternLawBldg.jpg",
+      "photo_focus": [
+        0.85,
+        0.42
+      ],
+      "fm_name": "Law Building (Josephine Spencer Niblett)",
+      "size_sqft": 95259,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "mcintosh",
+      "name": "McIntosh Gallery",
+      "aliases": [
+        "McIntosh",
+        "Art Gallery"
+      ],
+      "osm_name": "McIntosh Art Gallery",
+      "category": "Arts",
+      "year_built": 1941,
+      "lat": 43.00949,
+      "lon": -81.27343,
+      "zone": "Core",
+      "photo": "mcintosh.jpg",
+      "photo_credit": "Adam Bishop, CC BY-SA 4.0, via Wikimedia Commons",
+      "photo_source": "https://commons.wikimedia.org/wiki/File:McIntosh_Gallery_UWO.jpg",
+      "photo_focus": [
+        0.55,
+        0.5
+      ],
+      "fm_name": "McIntosh Gallery",
+      "size_sqft": 5170,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "wsc",
+      "name": "Western Science Centre",
+      "aliases": [
+        "WSC",
+        "Science Centre"
+      ],
+      "osm_name": "Western Science Centre",
+      "category": "Science",
+      "year_built": 1991,
+      "lat": 43.00993,
+      "lon": -81.27146,
+      "zone": "Core",
+      "fm_name": "Western Science Centre (Laurene O. Paterson)",
+      "size_sqft": 81848,
+      "floors": 4,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "elborn",
+      "name": "Elborn College",
+      "aliases": [
+        "EC",
+        "Elborn"
+      ],
+      "osm_name": "Elborn College",
+      "category": "Health",
+      "year_built": 1965,
+      "lat": 43.0028,
+      "lon": -81.27834,
+      "zone": "South",
+      "fm_name": "Elborn College",
+      "size_sqft": 156203,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "kresge",
+      "name": "Kresge Building",
+      "aliases": [
+        "KB",
+        "Kresge"
+      ],
+      "osm_name": "Kresge Building",
+      "category": "Health",
+      "year_built": 1960,
+      "lat": 43.01033,
+      "lon": -81.27382,
+      "zone": "North",
+      "fm_name": "Kresge Building",
+      "size_sqft": 34335,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "schmeichel",
+      "name": "Ronald D. Schmeichel Building",
+      "aliases": [
+        "Schmeichel",
+        "Schmeichel Building for Entrepreneurship and Innovation"
+      ],
+      "osm_name": "Ronald D. Schmeichel Building for Entrepreneurship and Innovation",
+      "category": "Academic",
+      "year_built": 2024,
+      "lat": 43.0074,
+      "lon": -81.27629,
+      "zone": "Core",
+      "fm_name": "Schmeichel Building for Entrepreneurship and Innovation (Ronald D.)",
+      "size_sqft": 104518,
+      "floors": 4,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "hsa",
+      "name": "Health Sciences Addition",
+      "aliases": [
+        "HSA"
+      ],
+      "osm_name": "Health Sciences Addition",
+      "category": "Health",
+      "year_built": 1974,
+      "lat": 43.01089,
+      "lon": -81.27393,
+      "zone": "North",
+      "fm_name": "Health Science Addition",
+      "size_sqft": 73304,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "collip",
+      "name": "Collip Medical Research Building",
+      "aliases": [
+        "Collip",
+        "Collip Building"
+      ],
+      "osm_name": "Collip Medical Research Building",
+      "category": "Research",
+      "year_built": 1945,
+      "lat": 43.01027,
+      "lon": -81.27146,
+      "zone": "North",
+      "fm_name": "Collip Building",
+      "size_sqft": 13371,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "siebens",
+      "name": "Siebens-Drake Research Institute",
+      "aliases": [
+        "Siebens Centre",
+        "SDRI",
+        "Siebens"
+      ],
+      "osm_name": "Siebens Centre",
+      "category": "Research",
+      "year_built": 1948,
+      "lat": 43.0108,
+      "lon": -81.2761,
+      "zone": "North",
+      "fm_name": "Siebens Drake Research Institute",
+      "size_sqft": 77260,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "perth",
+      "name": "Perth Hall",
+      "aliases": [
+        "Perth"
+      ],
+      "osm_name": "Perth Hall",
+      "category": "Residence",
+      "year_built": 2001,
+      "lat": 42.99982,
+      "lon": -81.27707,
+      "zone": "Residence",
+      "fm_name": "Perth Hall Residence",
+      "size_sqft": 164763,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "london",
+      "name": "London Hall",
+      "aliases": [
+        "London"
+      ],
+      "osm_name": "London Hall",
+      "category": "Residence",
+      "year_built": 2004,
+      "lat": 42.99988,
+      "lon": -81.27565,
+      "zone": "Residence",
+      "fm_name": "London Hall Residence",
+      "size_sqft": 187870,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "lambton",
+      "name": "Lambton Hall",
+      "aliases": [
+        "Lambton"
+      ],
+      "osm_name": "Lambton Hall (Residence)",
+      "category": "Residence",
+      "year_built": 1989,
+      "lat": 43.01346,
+      "lon": -81.27766,
+      "zone": "Residence",
+      "fm_name": "Lambton Hall Residence",
+      "size_sqft": 157911,
+      "floors": 8,
+      "verified": [
+        "floors"
+      ],
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "ausable",
+      "name": "Ausable Hall",
+      "aliases": [
+        "Ausable"
+      ],
+      "osm_name": "Ausable Hall (Residence)",
+      "category": "Residence",
+      "year_built": 1967,
+      "lat": 43.01205,
+      "lon": -81.28022,
+      "zone": "Residence",
+      "fm_name": "Ausable Hall Residence",
+      "size_sqft": 44457,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "beaver",
+      "name": "Beaver Hall",
+      "aliases": [
+        "Beaver"
+      ],
+      "osm_name": "Beaver Hall (Residence)",
+      "category": "Residence",
+      "year_built": 1967,
+      "lat": 43.01226,
+      "lon": -81.27972,
+      "zone": "Residence",
+      "fm_name": "Beaver Hall Residence",
+      "size_sqft": 55464,
+      "sources": {
+        "year_size": "https://uwo.ca/fm/client_services/building_info.html"
+      }
+    },
+    {
+      "id": "burnlea",
+      "name": "Burnlea Hall",
+      "aliases": [
+        "Burnlea"
+      ],
+      "osm_name": "Burnlea Hall",
+      "category": "Residence",
+      "year_built": null,
+      "lat": 43.00747,
+      "lon": -81.2792,
+      "zone": "Residence",
+      "size_sqft": null
+    },
+    {
+      "id": "hellmuth",
+      "name": "Hellmuth Hall",
+      "aliases": [
+        "Hellmuth"
+      ],
+      "osm_name": "Hellmuth Hall",
+      "category": "Residence",
+      "year_built": null,
+      "lat": 43.00828,
+      "lon": -81.27959,
+      "zone": "Residence",
+      "size_sqft": null
+    },
+    {
+      "id": "southhall",
+      "name": "South Hall (Huron)",
+      "aliases": [
+        "South Hall",
+        "Huron South Hall"
+      ],
+      "osm_name": "South Hall",
+      "category": "Residence",
+      "year_built": null,
+      "lat": 43.00791,
+      "lon": -81.27976,
+      "zone": "Residence",
+      "size_sqft": null
+    }
+  ]
+}

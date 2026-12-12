@@ -1,0 +1,85 @@
+import json
+import shutil
+
+import pytest
+
+from app.registry import RegistryError, load_registry
+from conftest import ROOT, make_settings
+from app.main import create_app
+from fastapi.testclient import TestClient
+
+
+def games_copy(tmp_path):
+    d = tmp_path / "games"
+    shutil.copytree(ROOT / "games", d)
+    return d
+
+
+def test_repo_games_all_load():
+    reg = load_registry(ROOT / "games", strict=True)
+    assert {"westerndle", "dummy-verified", "dummy-arcade"} <= set(reg.games)
+    assert reg.games["westerndle"].verified and not reg.games["dummy-arcade"].verified
+
+
+def test_adding_a_folder_adds_a_game_with_no_hub_edits(tmp_path):
+    d = games_copy(tmp_path)
+    new = d / "my-new-game"
+    new.mkdir()
+    (new / "index.html").write_text("<html></html>")
+    (new / "cover.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    (new / "manifest.json").write_text(json.dumps({
+        "key": "my-new-game", "name": "My New Game", "type": "sandboxed", "cadence": "daily", "cover": "cover.svg",
+        "score": {"mode": "linear", "min": 0, "max": 10},
+    }))
+    with TestClient(create_app(make_settings(tmp_path, games_dir=d))) as c:
+        listed = {g["key"]: g for g in c.get("/api/games").json()["games"]}
+        assert listed["my-new-game"]["cadence"] == "daily" and listed["my-new-game"]["verified"] is False
+        assert c.get("/api/game-files/my-new-game/cover.svg").status_code == 200
+
+
+@pytest.mark.parametrize("patch,message", [
+    ({"key": "other"}, "key must match"),
+    ({"type": "magic"}, "type must be"),
+    ({"cadence": "hourly"}, "cadence must be"),
+    ({"cover": "../x.svg"}, "cover"),
+    ({"score": {"mode": "linear", "min": 1, "max": 1}}, "min < max"),
+    ({"type": "verified", "cadence": "anytime"}, "daily for now"),
+])
+def test_bad_manifests_are_rejected(tmp_path, patch, message):
+    d = tmp_path / "games"
+    g = d / "bad-game"
+    g.mkdir(parents=True)
+    (g / "index.html").write_text("x")
+    (g / "cover.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    m = {"key": "bad-game", "name": "Bad", "type": "sandboxed", "cadence": "anytime", "cover": "cover.svg", "score": {"mode": "linear", "min": 0, "max": 5}}
+    (g / "manifest.json").write_text(json.dumps({**m, **patch}))
+    with pytest.raises(RegistryError, match=message):
+        load_registry(d, strict=True)
+
+
+def test_a_broken_game_is_skipped_not_fatal(tmp_path):
+    d = games_copy(tmp_path)
+    (d / "dummy-arcade" / "manifest.json").write_text("{nope")
+    reg = load_registry(d)
+    assert "dummy-arcade" in reg.errors and "westerndle" in reg.games
+
+
+def test_verified_game_missing_functions_is_rejected(tmp_path):
+    d = games_copy(tmp_path)
+    (d / "dummy-verified" / "server.py").write_text("def view(s): return {}\n")
+    assert "missing" in load_registry(d).errors["dummy-verified"]
+
+
+def test_server_code_is_never_served(client):
+    assert client.get("/api/game-files/westerndle/server.py").status_code == 404
+    assert client.get("/api/game-files/westerndle/buildings.json").status_code == 404  # verified games serve only their cover
+    assert client.get("/api/game-files/westerndle/cover.svg").status_code == 200
+    assert client.get("/api/game-files/dummy-arcade/../dummy-verified/server.py").status_code == 404
+    assert client.get("/api/game-files/dummy-arcade/%2e%2e/dummy-verified/server.py").status_code == 404
+
+
+def test_sandboxed_files_carry_a_sandbox_csp(client):
+    r = client.get("/api/game-files/dummy-arcade/index.html")
+    assert r.status_code == 200 and "sandbox allow-scripts" in r.headers["content-security-policy"]
+    assert "connect-src 'none'" in r.headers["content-security-policy"]
+    assert client.get("/api/game-files/_sdk/noisefloor-sdk.js").status_code == 200

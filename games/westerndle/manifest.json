@@ -1,0 +1,9 @@
+{
+  "key": "westerndle",
+  "name": "Westerndle",
+  "tagline": "Guess the Western University building in seven tries.",
+  "type": "verified",
+  "cadence": "daily",
+  "cover": "cover.svg",
+  "score": { "mode": "linear", "min": 0, "max": 7, "label": "points", "higherIsBetter": true }
+}

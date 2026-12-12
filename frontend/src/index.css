@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Game UIs live in /games, outside this folder; scan them for classes too. */
+@source "../../games";
+
+@theme {
+  --font-sans: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #0d0d0f;
+  --color-surface: #151517;
+  --color-raised: #1e1e21;
+  --color-line: #28282c;
+  --color-line-strong: #3a3a3f;
+  --color-ink: #f4f4f5;
+  --color-dim: #9a9aa2;
+  --color-accent: #1a7dff;
+  --color-accent-strong: #0f68db;
+  --color-ok: #52c78e;
+  --color-amber: #e3a73b;
+  --color-fault: #f0606c;
+}
+
+@layer base {
+  html, body, #root { min-height: 100%; }
+  body {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--color-bg);
+  }
+  a { color: inherit; }
+  button, input, select { font: inherit; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  ::selection { background: rgba(26, 125, 255, 0.4); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 8px; }
+}
+
+@layer components {
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; }
+  .label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-dim); }
+  .page-title { font-size: 1.9rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+  .num { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 44px; padding: 0 1.2rem; border-radius: 8px; border: 1px solid transparent;
+    background: var(--color-accent); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--color-accent-strong); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-quiet { background: var(--color-raised); border-color: var(--color-line); color: var(--color-ink); font-weight: 500; }
+  .btn-quiet:hover:not(:disabled) { background: var(--color-line); }
+
+  .field {
+    min-height: 44px; width: 100%; padding: 0 0.9rem; border-radius: 8px;
+    background: var(--color-bg); color: var(--color-ink); border: 1px solid var(--color-line-strong);
+  }
+  .field::placeholder { color: var(--color-dim); }
+  .field:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgba(26, 125, 255, 0.25); }
+
+  .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.55rem; line-height: 22px; font-size: 12px; font-weight: 600; border-radius: 6px; backdrop-filter: blur(6px); }
+  .chip-verified { background: rgba(82, 199, 142, 0.14); color: var(--color-ok); border: 1px solid rgba(82, 199, 142, 0.35); }
+  .chip-unverified { background: rgba(227, 167, 59, 0.12); color: var(--color-amber); border: 1px dashed rgba(227, 167, 59, 0.6); }
+
+  .tile-correct { background: rgba(82, 199, 142, 0.15); border-color: rgba(82, 199, 142, 0.5); color: var(--color-ok); }
+  .tile-close { background: rgba(227, 167, 59, 0.13); border-color: rgba(227, 167, 59, 0.5); color: var(--color-amber); }
+  .tile-wrong { background: var(--color-raised); border-color: var(--color-line); color: var(--color-dim); }
+  .tile-unknown { background: transparent; border-style: dashed; border-color: var(--color-line-strong); color: var(--color-dim); }
+}

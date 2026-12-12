@@ -1,0 +1,9 @@
+{
+  "key": "dummy-verified",
+  "name": "Number Hunt",
+  "tagline": "Find the secret number from 1 to 100 in seven guesses. A test game scored by the server.",
+  "type": "verified",
+  "cadence": "daily",
+  "cover": "cover.svg",
+  "score": { "mode": "linear", "min": 0, "max": 7, "label": "points", "higherIsBetter": true }
+}

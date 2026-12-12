@@ -1,0 +1,107 @@
+import { CalendarDays, Gamepad2, Search, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../useAuth";
+import { useGames } from "../useGames";
+import { Avatar } from "./Avatar";
+import { SocialPanel } from "./SocialPanel";
+
+export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
+  { to: "/", label: "Today", Icon: CalendarDays, end: true },
+  { to: "/arcade", label: "Arcade", Icon: Gamepad2 },
+  { to: "/league", label: "League", Icon: Trophy },
+  { to: "/friends", label: "Friends", Icon: Users },
+  { to: "/profile", label: "Profile", Icon: UserRound },
+];
+
+function Wordmark() {
+  return (
+    <Link to="/" className="flex items-center gap-2.5 no-underline" aria-label="Noise Floor home">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+        <rect width="30" height="30" rx="6" fill="#f4f4f5" />
+        <path d="M4 17 L9 17 L11 9 L15 22 L18 12 L20 16 L26 16" fill="none" stroke="#0d0d0f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="text-lg font-bold tracking-tight">Noise Floor</span>
+    </Link>
+  );
+}
+
+function SearchBox({ className = "" }: { className?: string }) {
+  const { query, setQuery } = useGames();
+  return (
+    <label className={`relative block ${className}`}>
+      <span className="sr-only">Search games</span>
+      <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-dim" />
+      <input type="search" className="field !min-h-10 !pl-10" placeholder="Search games" value={query} onChange={(e) => setQuery(e.target.value)} />
+    </label>
+  );
+}
+
+function Account() {
+  const { user } = useAuth();
+  if (!user) return <Link to="/profile" className="btn !min-h-10">Sign in</Link>;
+  const name = user.name ?? user.email;
+  return (
+    <Link to="/profile" className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 no-underline hover:bg-raised" aria-label="Your profile">
+      <Avatar name={name} picture={user.picture} size={34} />
+      <span className="hidden max-w-36 truncate text-sm font-medium sm:inline">{name}</span>
+    </Link>
+  );
+}
+
+export function Shell() {
+  const { pathname } = useLocation();
+  const searchable = pathname === "/" || pathname === "/arcade";
+  return (
+    <div className="flex min-h-screen">
+      {/* Desktop: side navigation */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface p-5 md:flex">
+        <Wordmark />
+        <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
+          {TABS.map(({ to, label, Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex min-h-11 items-center gap-3 rounded-md px-3 font-medium no-underline transition-colors ${isActive ? "bg-white/10 text-ink" : "text-dim hover:bg-raised hover:text-ink"}`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon size={19} aria-hidden="true" className={isActive ? "text-ink" : ""} />
+                  {label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar: search and account on desktop; logo and account on phones */}
+        <header className="sticky top-0 z-40 flex items-center gap-4 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur md:px-8">
+          <div className="md:hidden"><Wordmark /></div>
+          {searchable && <SearchBox className="hidden w-full max-w-md md:block" />}
+          <div className="ml-auto"><Account /></div>
+        </header>
+        <div className="flex min-w-0 flex-1">
+          <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+            {searchable && <SearchBox className="mb-5 md:hidden" />}
+            <Outlet />
+          </main>
+          {pathname !== "/friends" && <SocialPanel />}
+        </div>
+      </div>
+
+      {/* Mobile: tabs at the thumb */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {TABS.map(({ to, label, Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline ${isActive ? "text-ink" : "text-dim"}`}>
+            <Icon size={21} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

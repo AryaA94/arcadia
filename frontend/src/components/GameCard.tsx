@@ -1,0 +1,41 @@
+import { CircleHelp, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import type { Game } from "@hub/types";
+
+export function VerifiedBadge({ verified }: { verified: boolean }) {
+  return verified ? (
+    <span className="chip chip-verified"><ShieldCheck size={13} aria-hidden="true" />Verified</span>
+  ) : (
+    <span className="chip chip-unverified"><CircleHelp size={13} aria-hidden="true" />Unverified</span>
+  );
+}
+
+export function statusOf(g: Game): { text: string; done: boolean; action: string } {
+  const st = g.status;
+  if (!st) return { text: g.cadence === "daily" ? "Sign in to play" : "Sign in to save scores", done: false, action: "Open" };
+  if (g.cadence === "daily") {
+    if (st.state === "done") return { text: `Today ${st.points ?? 0}/100`, done: true, action: "View" };
+    if (st.state === "playing") return { text: "In progress", done: false, action: "Continue" };
+    return { text: "Not played today", done: false, action: "Play" };
+  }
+  if (st.state === "done") return { text: `Best ${st.best ?? 0}/100 · ${st.plays} ${st.plays === 1 ? "play" : "plays"}`, done: true, action: "Play" };
+  return { text: "Not played yet", done: false, action: "Play" };
+}
+
+/** A poster-style tile, like a library shelf. */
+export function GameCard({ game }: { game: Game }) {
+  const st = statusOf(game);
+  return (
+    <Link to={`/play/${game.key}`} className="group block no-underline" aria-label={`${st.action} ${game.name}`}>
+      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface ring-1 ring-white/10 transition duration-200 group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-white/70">
+        <img src={game.cover} alt="" className="size-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
+        <div className="absolute left-2.5 top-2.5"><VerifiedBadge verified={game.verified} /></div>
+        <div className="absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t from-black/90 to-transparent p-3 pt-10">
+          <span className={`rounded px-2 py-0.5 text-xs font-semibold ${st.done ? "bg-ok/20 text-ok" : "bg-white/15 text-white"}`}>{st.text}</span>
+        </div>
+      </div>
+      <p className="mt-2.5 truncate font-semibold">{game.name}</p>
+      <p className="truncate text-sm text-dim">{game.cadence === "daily" ? "Daily" : "Any time"} · {game.verified ? "Server scored" : "Browser game"}</p>
+    </Link>
+  );
+}

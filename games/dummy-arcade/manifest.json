@@ -1,0 +1,10 @@
+{
+  "key": "dummy-arcade",
+  "name": "Signal Lock",
+  "tagline": "Tap the target as it moves for ten seconds. A test game that runs in the browser, so its scores are unverified.",
+  "type": "sandboxed",
+  "cadence": "anytime",
+  "cover": "cover.svg",
+  "minSeconds": 9,
+  "score": { "mode": "linear", "min": 0, "max": 60, "label": "hits", "higherIsBetter": true }
+}

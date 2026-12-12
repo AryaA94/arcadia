@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+.env.local
+*.db
+.DS_Store
+tsconfig.tsbuildinfo
+e2e-shots/
