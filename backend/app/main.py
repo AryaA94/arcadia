@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, games, leagues, profile
+from . import auth, games, leagues, partners, profile
 from .config import Settings
 from .deps import RateLimiter
 from .db import init_db, make_engine, session_factory
@@ -49,7 +49,7 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
     def health():
         return {"ok": True, "env": settings.env, "games": sorted(app.state.registry.games), "gameErrors": app.state.registry.errors if settings.env != "prod" else {}}
 
-    for r in (auth.router, games.router, leagues.router, profile.router):
+    for r in (auth.router, games.router, partners.router, leagues.router, profile.router):
         app.include_router(r)
 
     static = settings.static_dir

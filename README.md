@@ -1,9 +1,11 @@
 # Arcadia
 
 A game hub. Five tabs (Today, Arcade, League, Friends, Profile), a side nav on desktop and tabs at the thumb on phones.
-Games are folders: add one and it appears. Two kinds:
+Games are folders: add one and it appears. Three kinds:
 
-- **Verified**: the server runs the game and writes the score (Westerndle is the first real one).
+- **Verified**: the hub's server runs the game and writes the score.
+- **External**: the game lives on its own website (Westerndle is the first). Arcadia opens it signed in, and the
+  game's own server reports the finished score back, so it counts as verified. See `docs/PARTNER_GAMES.md`.
 - **Sandboxed**: a browser game in `<iframe sandbox="allow-scripts">` that reports a score through a tiny SDK.
   Its scores are always **unverified** and never count in leagues, friend totals or any verified total.
 
@@ -104,9 +106,8 @@ docs/               ADDING_A_GAME.md, MIGRATION.md
 
 ## Known limits
 
-- Verified games are daily and need an account. A game begun before midnight can't be finished after it (Westerndle's
-  grace period isn't ported).
-- Westerndle here is the daily mode only. Photo mode, endless mode and the map aren't ported.
+- Verified and external games are daily. A verified game begun before midnight can't be finished after it.
+- Westerndle is an external game: only its daily mode reports to Arcadia (photo and endless modes don't).
 - Tables are created on start with `create_all` and never altered. Before a real deployment, add Alembic migrations.
 - League windows are today, this week (from Monday) and all time, in the hub's time zone (`ARCADIA_TZ`, default America/Toronto).
 - Nothing is deployed.

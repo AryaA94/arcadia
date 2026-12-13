@@ -74,34 +74,6 @@ def test_sandboxed_game_has_no_verified_endpoints(alice):
     assert alice.post("/api/arcade/dummy-verified/runs").status_code == 404
 
 
-def test_westerndle_plays_end_to_end(app, alice):
-    view = alice.get("/api/games/westerndle/play").json()["view"]
-    assert view["maxGuesses"] == 7 and view["clues"][0]["value"]  # the type clue is free
-    info = alice.get("/api/games/westerndle/info").json()
-    assert len(info["buildings"]) == 61
-    from app.db import GameSession
-    with app.state.Session() as s:
-        answer = s.scalar(select(GameSession)).state["answer"]
-    wrong = next(b["id"] for b in info["buildings"] if b["id"] != answer)
-    v = alice.post("/api/games/westerndle/act", json={"action": {"type": "guess", "buildingId": wrong}}).json()["view"]
-    assert v["guesses"][0]["correct"] is False and "answer" not in v
-    assert alice.post("/api/games/westerndle/act", json={"action": {"type": "guess", "buildingId": wrong}}).status_code == 400
-    assert alice.post("/api/games/westerndle/act", json={"action": {"type": "guess", "buildingId": "nope"}}).status_code == 400
-    v = alice.post("/api/games/westerndle/act", json={"action": {"type": "guess", "buildingId": answer}}).json()
-    assert v["done"] and v["view"]["status"] == "won" and v["view"]["answer"]["id"] == answer
-    (row,) = scores(app)
-    assert row.game_key == "westerndle" and row.raw == 6 and row.points == round(6 / 7 * 100) and row.verified
-
-
-def test_westerndle_schedule_is_deterministic_and_has_no_repeats_in_a_cycle():
-    from app.registry import load_registry
-    from conftest import ROOT
-    mod = load_registry(ROOT / "games").games["westerndle"].module
-    days = [date.fromordinal(date(2026, 9, 1).toordinal() + i) for i in range(54)]
-    ids = [mod.daily_answer_id(d, "s") for d in days]
-    assert len(set(ids)) == 54 and ids == [mod.daily_answer_id(d, "s") for d in days]
-
-
 # --- sandboxed (unverified) -------------------------------------------------------------
 
 def run(c, key="dummy-arcade"):

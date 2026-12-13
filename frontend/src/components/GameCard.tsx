@@ -35,7 +35,7 @@ export function GameCard({ game }: { game: Game }) {
         </div>
       </div>
       <p className="mt-2.5 truncate font-semibold">{game.name}</p>
-      <p className="truncate text-sm text-dim">{game.cadence === "daily" ? "Daily" : "Any time"} · {game.verified ? "Server scored" : "Browser game"}</p>
+      <p className="truncate text-sm text-dim">{game.cadence === "daily" ? "Daily" : "Any time"} · {game.type === "external" ? "Opens game site" : game.verified ? "Server scored" : "Browser game"}</p>
     </Link>
   );
 }

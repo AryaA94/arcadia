@@ -40,9 +40,10 @@ SANDBOX_CSP = sandbox_csp()
 MAX_RUN_AGE_S = 2 * 3600
 
 
-def get_game(request: Request, key: str, *, verified: bool | None = None) -> GameDef:
+def get_game(request: Request, key: str, *, kind: str | None = None) -> GameDef:
+    """The game with this key. `kind` ("verified", "sandboxed" or "external") 404s if it is a different kind."""
     game = request.app.state.registry.get(key)
-    if game is None or (verified is not None and game.verified != verified):
+    if game is None or (kind is not None and game.type != kind):
         raise HTTPException(404, "no such game")
     return game
 
@@ -61,7 +62,7 @@ def _status_for(request: Request, s, user: User | None) -> dict[str, dict]:
             score = s.scalar(select(Score).where(Score.user_id == user.id, Score.game_key == g.key, Score.played_on == day))
             if score:
                 out[g.key] = {"state": "done", "points": score.points, "verified": score.verified}
-            elif g.verified and s.scalar(select(GameSession.id).where(GameSession.user_id == user.id, GameSession.game_key == g.key, GameSession.day == day)):
+            elif g.type == "verified" and s.scalar(select(GameSession.id).where(GameSession.user_id == user.id, GameSession.game_key == g.key, GameSession.day == day)):
                 out[g.key] = {"state": "playing"}
             else:
                 out[g.key] = {"state": "new"}
@@ -89,7 +90,7 @@ def list_games(request: Request, user: User | None = Depends(current_user)):
 
 @router.get("/games/{key}/info")
 def game_info(key: str, request: Request):
-    game = get_game(request, key, verified=True)
+    game = get_game(request, key, kind="verified")
     fn = getattr(game.module, "info", None)
     return fn() if callable(fn) else {}
 
@@ -110,7 +111,7 @@ def _get_or_create_session(request: Request, s, user: User, game: GameDef, day) 
 
 @router.get("/games/{key}/play")
 def play(key: str, request: Request, user: User = Depends(require_user)):
-    game = get_game(request, key, verified=True)
+    game = get_game(request, key, kind="verified")
     with request.app.state.Session() as s, s.begin():
         gs = _get_or_create_session(request, s, user, game, today(request))
         points = s.scalar(select(Score.points).where(Score.user_id == user.id, Score.game_key == game.key, Score.play_key == today(request).isoformat())) if gs.done else None
@@ -123,7 +124,7 @@ class ActIn(BaseModel):
 
 @router.post("/games/{key}/act")
 def act(key: str, body: ActIn, request: Request, user: User = Depends(require_user)):
-    game = get_game(request, key, verified=True)
+    game = get_game(request, key, kind="verified")
     day = today(request)
     with request.app.state.Session() as s, s.begin():
         gs = _get_or_create_session(request, s, user, game, day)
@@ -154,7 +155,7 @@ def act(key: str, body: ActIn, request: Request, user: User = Depends(require_us
 
 @router.post("/arcade/{key}/runs")
 def start_run(key: str, request: Request, user: User = Depends(require_user)):
-    game = get_game(request, key, verified=False)
+    game = get_game(request, key, kind="sandboxed")
     with request.app.state.Session() as s, s.begin():
         run = ArcadeRun(user_id=user.id, game_key=game.key)
         s.add(run)
@@ -170,7 +171,7 @@ class RunScoreIn(BaseModel):
 @router.post("/arcade/{key}/runs/{run_id}/score")
 def submit_run_score(key: str, run_id: str, body: RunScoreIn, request: Request, user: User = Depends(require_user)):
     """Record a score a browser game reported. Always stored as unverified: the server can't see how it was earned."""
-    game = get_game(request, key, verified=False)
+    game = get_game(request, key, kind="sandboxed")
     if not math.isfinite(body.raw):
         raise HTTPException(422, "that isn't a valid score")
     lo, hi = raw_range(game.score)
@@ -211,10 +212,10 @@ def game_file(key: str, path: str, request: Request):
     game = get_game(request, key)
     f = (game.folder / path).resolve()
     inside = game.folder.resolve() in f.parents
-    allowed = path == game.cover if game.verified else (inside and f.suffix not in (".py", ".pyc"))
+    allowed = path == game.cover if game.type != "sandboxed" else (inside and f.suffix not in (".py", ".pyc"))
     if not (allowed and inside and f.is_file()):
         raise HTTPException(404, "not found")
-    headers = {"Content-Security-Policy": sandbox_csp(game.capabilities)} if not game.verified else {}
+    headers = {"Content-Security-Policy": sandbox_csp(game.capabilities)} if game.type == "sandboxed" else {}
     if f.suffix == ".svg":  # an SVG opened directly can run script; images in <img> can't
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     return FileResponse(f, headers=headers)

@@ -8,6 +8,7 @@ const game = (o: object) => ({ tagline: "t", cover: "/c.svg", entry: null, score
 const GAMES = [
   game({ key: "alpha", name: "Alpha Daily", type: "verified", cadence: "daily", verified: true, status: { state: "done", points: 71, verified: true } }),
   game({ key: "brand-new", name: "Brand New Game", type: "sandboxed", cadence: "daily", verified: false, entry: "/x" }),
+  game({ key: "partner", name: "Partner Game", type: "external", cadence: "daily", verified: true, status: { state: "done", points: 86, verified: true } }),
   game({ key: "zeta", name: "Zeta Arcade", type: "sandboxed", cadence: "anytime", verified: false, entry: "/z", status: { state: "done", best: 64, plays: 3, verified: false } }),
 ];
 
@@ -36,6 +37,24 @@ describe("hub shell", () => {
     renderAt("/");
     await userEvent.click((await screen.findAllByRole("link", { name: "Arcade" }))[0]);
     expect(await screen.findByRole("heading", { name: "Arcade" })).toBeInTheDocument();
+  });
+});
+
+describe("partner games", () => {
+  it("open on their own site, signed in through the hub, and show today's result", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    mockApi(me);
+    const base = fetch as unknown as (url: string, init?: { method?: string }) => Promise<Response>;
+    const fetchMock = vi.fn(async (url: string, init?: { method?: string }) =>
+      url === "/api/games/partner/launch" ? ({ ok: true, status: 200, json: async () => ({ url: "https://partner.example/?arcadia=tok" }) } as Response) : base(url, init));
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/play/partner");
+    expect(await screen.findByTestId("external-status")).toHaveTextContent("86 points");
+    expect(screen.queryByRole("application")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Open Partner Game/ }));
+    expect(assign).toHaveBeenCalledWith("https://partner.example/?arcadia=tok");
+    expect(fetchMock.mock.calls.some(([u, i]) => u === "/api/games/partner/launch" && i?.method === "POST")).toBe(true);
   });
 });
 

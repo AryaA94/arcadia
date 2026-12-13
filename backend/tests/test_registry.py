@@ -18,7 +18,7 @@ def games_copy(tmp_path):
 def test_repo_games_all_load():
     reg = load_registry(ROOT / "games", strict=True)
     assert {"westerndle", "dummy-verified", "dummy-arcade", "noise-floor"} <= set(reg.games)
-    assert reg.games["westerndle"].verified and not reg.games["dummy-arcade"].verified
+    assert reg.games["westerndle"].verified and reg.games["westerndle"].external and not reg.games["dummy-arcade"].verified
 
 
 def test_adding_a_folder_adds_a_game_with_no_hub_edits(tmp_path):
@@ -71,8 +71,8 @@ def test_verified_game_missing_functions_is_rejected(tmp_path):
 
 
 def test_server_code_is_never_served(client):
-    assert client.get("/api/game-files/westerndle/server.py").status_code == 404
-    assert client.get("/api/game-files/westerndle/buildings.json").status_code == 404  # verified games serve only their cover
+    assert client.get("/api/game-files/dummy-verified/server.py").status_code == 404
+    assert client.get("/api/game-files/westerndle/manifest.json").status_code == 404  # verified and external games serve only their cover
     assert client.get("/api/game-files/westerndle/cover.svg").status_code == 200
     assert client.get("/api/game-files/dummy-arcade/../dummy-verified/server.py").status_code == 404
     assert client.get("/api/game-files/dummy-arcade/%2e%2e/dummy-verified/server.py").status_code == 404
@@ -109,3 +109,23 @@ def test_verified_games_take_no_capabilities(tmp_path):
     m["capabilities"] = ["wasm"]
     (d / "dummy-verified" / "manifest.json").write_text(json.dumps(m))
     assert "sandboxed" in load_registry(d).errors["dummy-verified"]
+
+
+def test_external_games_need_an_https_url(tmp_path):
+    d = games_copy(tmp_path)
+    m = json.loads((d / "westerndle" / "manifest.json").read_text())
+    for bad in ({"url": None}, {"url": "http://example.com"}, {"url": "javascript:alert(1)"}):
+        (d / "westerndle" / "manifest.json").write_text(json.dumps({**m, **bad}))
+        with pytest.raises(RegistryError, match="url"):
+            load_registry(d, strict=True)
+    (d / "westerndle" / "manifest.json").write_text(json.dumps({**m, "capabilities": ["wasm"]}))
+    with pytest.raises(RegistryError, match="capabilities"):
+        load_registry(d, strict=True)
+    (d / "dummy-arcade" / "manifest.json").write_text(json.dumps({**json.loads((d / "dummy-arcade" / "manifest.json").read_text()), "url": "https://x.example"}))
+    with pytest.raises(RegistryError, match="url"):
+        load_registry(d, strict=True)
+
+
+def test_external_game_is_listed_without_an_entry_page(client):
+    g = {g["key"]: g for g in client.get("/api/games").json()["games"]}["westerndle"]
+    assert g["type"] == "external" and g["verified"] is True and g["entry"] is None

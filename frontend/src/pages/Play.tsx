@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { SandboxFrame } from "../components/SandboxFrame";
 import { VerifiedBadge } from "../components/GameCard";
+import { ExternalLauncher } from "../components/ExternalLauncher";
 import { VerifiedPlayer } from "../components/VerifiedPlayer";
 import { SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
@@ -42,7 +43,9 @@ export function Play() {
         </div>
       </header>
       {!user && (guestError ? <SignInGate why={guestError} /> : <p className="text-dim">Getting ready…</p>)}
-      {user && (game.verified ? <VerifiedPlayer game={game} onFinished={reload} /> : <SandboxFrame game={game} onSaved={reload} />)}
+      {user && game.type === "verified" && <VerifiedPlayer game={game} onFinished={reload} />}
+      {user && game.type === "sandboxed" && <SandboxFrame game={game} onSaved={reload} />}
+      {user && game.type === "external" && <ExternalLauncher game={game} />}
     </div>
   );
 }

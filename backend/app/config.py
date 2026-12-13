@@ -56,6 +56,11 @@ class Settings:
     dev_login: bool | None = None  # None = on in dev, off elsewhere
     allow_remote_db: bool = field(default_factory=lambda: os.environ.get("ARCADIA_ALLOW_REMOTE_DB") == "1")
     guest_limit_per_hour: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_GUESTS_PER_HOUR", "30")))
+    # Partner games (type "external") report scores with a shared key each: ARCADIA_PARTNER_KEY_<GAME KEY, upper case>.
+    partner_keys: dict[str, str] = field(default_factory=lambda: {
+        k[len("ARCADIA_PARTNER_KEY_"):].lower().replace("_", "-"): v for k, v in os.environ.items()
+        if k.startswith("ARCADIA_PARTNER_KEY_") and v
+    })
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):
@@ -63,6 +68,9 @@ class Settings:
             self.dev_login = self.env != "prod"
         self.database_url = normalize_url(self.database_url)
         assert_safe_database(self.database_url, self.env, self.allow_remote_db)
+        for game, key in self.partner_keys.items():
+            if len(key) < 24:
+                raise UnsafeDatabase(f"the partner key for '{game}' is too short; use at least 24 random characters")
         if self.env == "prod":
             if self.dev_login:
                 raise UnsafeDatabase("dev login must be off in production")

@@ -52,8 +52,13 @@ can be imported relatively (`from .logic import ...`). When `result()` returns a
 score and the game is closed.
 
 `ui/index.tsx` default-exports a React component taking `VerifiedGameProps` from `@hub/types`: `view`, `info`, `busy`,
-and `act(action)`, which rejects with the server's message on a bad move. See `games/dummy-verified/` (small) and
-`games/westerndle/` (real).
+and `act(action)`, which rejects with the server's message on a bad move. See `games/dummy-verified/`.
+
+## External game (its own website, verified)
+
+For a game that already runs as its own site and server. The folder holds only `manifest.json` (with `"type": "external"`
+and an `https://` `"url"`) and the cover. The hub sends the player there signed in and the game's server reports the
+finished score back. Setup and the exact calls are in `docs/PARTNER_GAMES.md`.
 
 ## Sandboxed game (browser, unverified)
 

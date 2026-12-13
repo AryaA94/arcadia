@@ -23,7 +23,8 @@ Decision: imported Westerndle scores are stored with `verified = false`. They sh
 and in per-game stats, but they never count in leagues or friend totals. Westerndle's signed-in scores were counted
 by its server, but its README records a known gap (clear cookies, play throwaway guest games to learn the answer, then
 sign in and play it "fresh"), so none of that history is trusted for competition. From the first day on the hub,
-Westerndle is played through the hub's server and those scores are verified.
+Westerndle is played on its own site and reports each finished daily game to the hub, so those scores are verified
+(see PARTNER_GAMES.md).
 
 If you ever want the history to count, re-import with `--mark-verified`. Existing rows aren't overwritten, so you would
 delete the legacy rows first (`details->>'legacy' = 'westerndle'`).

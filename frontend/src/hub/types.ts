@@ -17,7 +17,7 @@ export interface Game {
   key: string;
   name: string;
   tagline: string;
-  type: "verified" | "sandboxed";
+  type: "verified" | "sandboxed" | "external";
   cadence: "daily" | "anytime";
   verified: boolean;
   cover: string;
