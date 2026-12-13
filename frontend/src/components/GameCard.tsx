@@ -12,7 +12,7 @@ export function VerifiedBadge({ verified }: { verified: boolean }) {
 
 export function statusOf(g: Game): { text: string; done: boolean; action: string } {
   const st = g.status;
-  if (!st) return { text: g.cadence === "daily" ? "Sign in to play" : "Sign in to save", done: false, action: "Open" };
+  if (!st) return { text: "Play now", done: false, action: "Play" };
   if (g.cadence === "daily") {
     if (st.state === "done") return { text: `Today ${st.points ?? 0}/100`, done: true, action: "View" };
     if (st.state === "playing") return { text: "In progress", done: false, action: "Continue" };

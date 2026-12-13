@@ -13,12 +13,13 @@ const GAMES = [
 
 function mockApi(user: object | null) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    const body = url === "/api/me" ? { user } : url === "/api/auth/config" ? { googleClientId: null, devLogin: true } : url === "/api/games" ? { date: "2026-12-12", games: GAMES } : url === "/api/friends" ? { code: "ABC234", friends: [{ userId: 2, name: "Ben", friendshipId: 1, todayPoints: 40, todayPlays: 1 }], incoming: [], outgoing: [] } : [];
+    const body = url === "/api/me" ? { user } : url === "/api/auth/config" ? { googleClientId: null, devLogin: true } : url === "/api/games" ? { date: "2026-12-12", games: GAMES } : url.startsWith("/api/me/stats") ? { games: [], verifiedPlays: 0 } : url === "/api/friends" ? { code: "ABC234", friends: [{ userId: 2, name: "Ben", friendshipId: 1, todayPoints: 40, todayPlays: 1 }], incoming: [], outgoing: [] } : [];
     return { ok: true, status: 200, json: async () => body } as Response;
   }));
 }
 const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-const me = { id: 1, name: "Alice", email: "a@x", picture: null, friendCode: "ABC234" };
+const me = { id: 1, name: "Alice", email: "a@x", picture: null, friendCode: "ABC234", isGuest: false };
+const guest = { id: 9, name: "Guest 1234", email: null, picture: null, friendCode: "GGG222", isGuest: true };
 
 beforeEach(() => mockApi(me));
 afterEach(() => vi.unstubAllGlobals());
@@ -69,6 +70,44 @@ describe("signed out", () => {
     renderAt("/league");
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in for testing" })).toBeInTheDocument();
+  });
+});
+
+describe("playing without an account", () => {
+  it("opening a game as a visitor starts a guest quietly, with no sign-in step", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string }) => {
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      const body = url === "/api/me" ? { user: null } : url === "/api/auth/config" ? { googleClientId: null, devLogin: false } : url === "/api/games" ? { date: "2026-12-12", games: GAMES } : url === "/api/auth/guest" ? { user: guest } : [];
+      return { ok: true, status: 200, json: async () => body } as Response;
+    }));
+    renderAt("/play/zeta");
+    expect(await screen.findByTitle("Zeta Arcade")).toBeInTheDocument(); // the game appears once the guest exists
+    expect(calls).toContain("POST /api/auth/guest");
+    expect(screen.queryByRole("heading", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
+  it("a visitor sees games as playable, not locked behind sign-in", async () => {
+    mockApi(null);
+    renderAt("/");
+    expect(await screen.findByRole("link", { name: /Brand New Game/ })).toBeInTheDocument();
+    expect(screen.getAllByText("Play now").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Play now, sign in later" })).toBeInTheDocument();
+  });
+
+  it("a guest is told their scores come with them, and is kept out of leagues and friends", async () => {
+    mockApi(guest);
+    renderAt("/league");
+    expect(await screen.findByRole("heading", { name: "Create a free account" })).toBeInTheDocument();
+    expect(screen.getByText(/come with you/)).toBeInTheDocument();
+  });
+
+  it("a guest's profile has no email and no sign-out, only the offer to sign in", async () => {
+    mockApi(guest);
+    renderAt("/profile");
+    expect(await screen.findByRole("heading", { name: "You're playing as a guest" })).toBeInTheDocument();
+    expect(screen.getByText("Guest, saved on this device")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });
 });
 

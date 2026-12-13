@@ -1,4 +1,5 @@
 import datetime as dt
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -6,8 +7,13 @@ from app.db import Score, User
 from app.leagues import standings, totals
 
 
+def app_today():
+    """The app's own 'today' (it follows ARCADIA_TZ, not the machine's clock, which can be a day ahead or behind)."""
+    return dt.datetime.now(tz=ZoneInfo("America/Toronto")).date()
+
+
 def add_score(app, name, game, points, verified, on=None, play_key=None):
-    on = on or dt.date.today()
+    on = on or app_today()
     with app.state.Session() as s, s.begin():
         u = s.scalar(select(User).where(User.name == name))
         s.add(Score(user_id=u.id, game_key=game, play_key=play_key or f"{game}-{on}-{points}-{verified}", played_on=on, raw=points, points=points, verified=verified))
@@ -51,7 +57,7 @@ def test_best_score_per_game_per_day_counts_once(app, alice):
 
 def test_periods_filter_by_date(app, alice):
     lg = make_league(alice)
-    today = dt.date.today()
+    today = app_today()
     add_score(app, "Alice", "g1", 60, True, on=today)
     add_score(app, "Alice", "g1", 25, True, on=today - dt.timedelta(days=40))
     pts = lambda p: alice.get(f"/api/leagues/{lg['id']}?period={p}").json()["standings"][0]["points"]

@@ -11,12 +11,13 @@ interface FriendsData { code: string; friends: Person[]; incoming: Person[]; out
 
 export function Friends() {
   const { user } = useAuth();
-  const { data, reload, error } = useFetch(user ? () => api<FriendsData>("/api/friends") : null, [user?.id]);
+  const member = user !== null && !user.isGuest;
+  const { data, reload, error } = useFetch(member ? () => api<FriendsData>("/api/friends") : null, [user?.id]);
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  if (!user) return <SignInGate why="Sign in to add friends and see how they did today." />;
+  if (!user || user.isGuest) return <SignInGate title={user ? "Create a free account" : "Sign in"} why={user ? "Friends need an account. Sign in and the games you've played as a guest come with you." : "Sign in to add friends and see how they did today."} />;
 
   const act = async (fn: () => Promise<unknown>) => {
     try { await fn(); await reload(); } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : "that didn't work" }); }

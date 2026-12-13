@@ -39,7 +39,7 @@ function SearchBox({ className = "" }: { className?: string }) {
 function Account() {
   const { user } = useAuth();
   if (!user) return <Link to="/profile" className="btn !min-h-10">Sign in</Link>;
-  const name = user.name ?? user.email;
+  const name = user.name ?? user.email ?? "Guest";
   return (
     <Link to="/profile" className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 no-underline hover:bg-raised" aria-label="Your profile">
       <Avatar name={name} picture={user.picture} size={34} />

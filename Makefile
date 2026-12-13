@@ -1,6 +1,6 @@
 VENV = .venv/bin
 
-.PHONY: setup db api web test test-pg e2e build migrate-dry import-noise-floor
+.PHONY: setup db db-reset api web test test-pg e2e build migrate-dry import-noise-floor
 
 setup:            ## one-time install
 	python3 -m venv .venv && $(VENV)/pip install -r backend/requirements-dev.txt
@@ -8,6 +8,9 @@ setup:            ## one-time install
 
 db:               ## start the development Postgres (port 5433)
 	docker compose up -d --wait db
+
+db-reset:         ## wipe the development database and start fresh (dev data only)
+	docker compose down -v && docker compose up -d --wait db
 
 api:              ## API on :8000 (terminal 1)
 	cd backend && ../$(VENV)/uvicorn app.main:get_app --factory --reload --port 8000 $(if $(wildcard .env.local),--env-file ../.env.local,)

@@ -1,14 +1,24 @@
 import { ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { SandboxFrame } from "../components/SandboxFrame";
 import { VerifiedBadge } from "../components/GameCard";
 import { VerifiedPlayer } from "../components/VerifiedPlayer";
+import { SignInGate } from "../components/SignIn";
+import { useAuth } from "../useAuth";
 import { useGames } from "../useGames";
 
 export function Play() {
   const { key = "" } = useParams();
   const { games, loading, reload } = useGames();
+  const { user, ready, signInAsGuest } = useAuth();
+  const [guestError, setGuestError] = useState<string | null>(null);
   const game = games.find((g) => g.key === key);
+
+  // Opening a game is all it takes: no account needed. A guest is made quietly and becomes the account on sign-in.
+  useEffect(() => {
+    if (ready && !user) signInAsGuest().catch((e) => setGuestError(e instanceof Error ? e.message : "couldn't start a guest session"));
+  }, [ready, user, signInAsGuest]);
   if (!game) {
     return loading ? <p className="text-dim">Loading…</p> : (
       <div>
@@ -31,7 +41,8 @@ export function Play() {
           <div className="mt-2"><VerifiedBadge verified={game.verified} /></div>
         </div>
       </header>
-      {game.verified ? <VerifiedPlayer game={game} onFinished={reload} /> : <SandboxFrame game={game} onSaved={reload} />}
+      {!user && (guestError ? <SignInGate why={guestError} /> : <p className="text-dim">Getting ready…</p>)}
+      {user && (game.verified ? <VerifiedPlayer game={game} onFinished={reload} /> : <SandboxFrame game={game} onSaved={reload} />)}
     </div>
   );
 }

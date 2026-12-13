@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Game } from "@hub/types";
 import { GameCard, VerifiedBadge, statusOf } from "../components/GameCard";
-import { SignInGate } from "../components/SignIn";
+import { GuestCard, SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useGames } from "../useGames";
 
@@ -58,7 +58,8 @@ export function Today() {
         )}
       </header>
 
-      {!user && <SignInGate why="Sign in to play the daily games and have your scores count in leagues." />}
+      {!user && <SignInGate title="Play now, sign in later" why="Pick any game below. No account needed. Sign in to keep your scores on every device and join leagues." />}
+      {user?.isGuest && <GuestCard />}
       {featured && <Featured game={featured} />}
 
       <section aria-label="Daily games">

@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from .db import Friendship, League, LeagueMember, Score, User, new_code
-from .deps import require_user, today
+from .deps import require_member, today
 
 router = APIRouter(prefix="/api")
 Period = Literal["today", "week", "all"]
@@ -80,7 +80,7 @@ def _member_of(s, league_id: int, user_id: int) -> bool:
 
 
 @router.get("/leagues")
-def my_leagues(request: Request, user: User = Depends(require_user)):
+def my_leagues(request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s:
         rows = s.execute(
             select(League, func.count(LeagueMember.id))
@@ -93,7 +93,7 @@ def my_leagues(request: Request, user: User = Depends(require_user)):
 
 
 @router.post("/leagues")
-def create_league(body: LeagueIn, request: Request, user: User = Depends(require_user)):
+def create_league(body: LeagueIn, request: Request, user: User = Depends(require_member)):
     name = body.name.strip()
     if not name:
         raise HTTPException(422, "give the league a name")
@@ -113,7 +113,7 @@ def create_league(body: LeagueIn, request: Request, user: User = Depends(require
 
 
 @router.post("/leagues/join")
-def join_league(body: JoinIn, request: Request, user: User = Depends(require_user)):
+def join_league(body: JoinIn, request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s, s.begin():
         lg = s.scalar(select(League).where(League.code == body.code.strip().upper()))
         if lg is None:
@@ -124,7 +124,7 @@ def join_league(body: JoinIn, request: Request, user: User = Depends(require_use
 
 
 @router.get("/leagues/{league_id}")
-def league_detail(league_id: int, request: Request, period: Period = "week", user: User = Depends(require_user)):
+def league_detail(league_id: int, request: Request, period: Period = "week", user: User = Depends(require_member)):
     with request.app.state.Session() as s:
         lg = s.get(League, league_id)
         if lg is None or not _member_of(s, lg.id, user.id):
@@ -140,7 +140,7 @@ def league_detail(league_id: int, request: Request, period: Period = "week", use
 
 
 @router.post("/leagues/{league_id}/leave")
-def leave_league(league_id: int, request: Request, user: User = Depends(require_user)):
+def leave_league(league_id: int, request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s, s.begin():
         m = s.scalar(select(LeagueMember).where(LeagueMember.league_id == league_id, LeagueMember.user_id == user.id))
         if m is None:
@@ -167,7 +167,7 @@ def _person(u: User, **extra) -> dict:
 
 
 @router.get("/friends")
-def friends(request: Request, user: User = Depends(require_user)):
+def friends(request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s:
         rows = s.scalars(select(Friendship).where((Friendship.requester_id == user.id) | (Friendship.addressee_id == user.id))).all()
         other = {f.id: s.get(User, f.addressee_id if f.requester_id == user.id else f.requester_id) for f in rows}
@@ -182,10 +182,12 @@ def friends(request: Request, user: User = Depends(require_user)):
 
 
 @router.post("/friends/request")
-def request_friend(body: FriendIn, request: Request, user: User = Depends(require_user)):
+def request_friend(body: FriendIn, request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s, s.begin():
         target = s.scalar(select(User).where(User.friend_code == body.code.strip().upper()))
         if target is None:
+            raise HTTPException(404, "no one has that friend code")
+        if target.is_guest:
             raise HTTPException(404, "no one has that friend code")
         if target.id == user.id:
             raise HTTPException(422, "that's your own code")
@@ -205,7 +207,7 @@ def request_friend(body: FriendIn, request: Request, user: User = Depends(requir
 
 
 @router.post("/friends/{friendship_id}/accept")
-def accept_friend(friendship_id: int, request: Request, user: User = Depends(require_user)):
+def accept_friend(friendship_id: int, request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s, s.begin():
         f = s.get(Friendship, friendship_id)
         if f is None or f.addressee_id != user.id:
@@ -215,7 +217,7 @@ def accept_friend(friendship_id: int, request: Request, user: User = Depends(req
 
 
 @router.delete("/friends/{friendship_id}")
-def remove_friend(friendship_id: int, request: Request, user: User = Depends(require_user)):
+def remove_friend(friendship_id: int, request: Request, user: User = Depends(require_member)):
     """Remove a friend, decline a request or cancel one you sent."""
     with request.app.state.Session() as s, s.begin():
         f = s.get(Friendship, friendship_id)

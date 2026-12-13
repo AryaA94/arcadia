@@ -6,6 +6,7 @@ import secrets
 from datetime import date, datetime, timezone
 
 from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint, create_engine
+from sqlalchemy.sql import expression
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 
@@ -34,6 +35,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255))
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     picture: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # Someone playing without an account. They get a real row so their scores and game state work the same way,
+    # and it becomes (or merges into) a normal account when they sign in. Guests can't join leagues or add friends.
+    is_guest: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false())
     friend_code: Mapped[str] = mapped_column(String(8), unique=True, default=new_code)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -148,8 +152,18 @@ class Friendship(Base):
 
 
 def make_engine(url: str):
-    kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {"pool_pre_ping": True}
-    return create_engine(url, **kwargs)
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False})
+    return create_engine(
+        url,
+        pool_pre_ping=True,  # a hosted database that was asleep drops its connections; test each before use
+        pool_recycle=240,
+        pool_size=5,
+        max_overflow=5,
+        # prepare_threshold=None: no server-side prepared statements, which connection poolers (Neon's pooled
+        # endpoint) don't always support. connect_timeout: give a sleeping database time to wake up.
+        connect_args={"prepare_threshold": None, "connect_timeout": 20},
+    )
 
 
 def init_db(engine) -> None:

@@ -65,13 +65,14 @@ function Standings({ id, onLeave }: { id: number; onLeave: () => void }) {
 
 export function League() {
   const { user } = useAuth();
-  const leagues = useFetch(user ? () => api<LeagueSummary[]>("/api/leagues") : null, [user?.id]);
+  const member = user !== null && !user.isGuest;
+  const leagues = useFetch(member ? () => api<LeagueSummary[]>("/api/leagues") : null, [user?.id]);
   const [selected, setSelected] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
 
-  if (!user) return <SignInGate why="Sign in to create or join a league." />;
+  if (!member) return <SignInGate title={user ? "Create a free account" : "Sign in"} why={user ? "Leagues need an account. Sign in and the games you've played as a guest come with you." : "Sign in to create or join a league."} />;
   const list = leagues.data ?? [];
   const current = list.find((l) => l.id === selected) ?? list[0];
 

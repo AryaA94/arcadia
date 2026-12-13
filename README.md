@@ -29,7 +29,7 @@ make api
 make web
 ```
 
-Open http://localhost:5173. The last two run in their own terminals.
+Open http://localhost:5173. (If you ran an older copy of Arcadia before, run `make db-reset` once; the database now follows migrations.) The last two run in their own terminals.
 
 **Signing in.** With no Google client id the page shows a **Sign in for testing** form (dev only; any name works,
 and a second browser profile makes a second player). To use real Google sign-in, put `GOOGLE_CLIENT_ID` in `.env.local`
@@ -49,6 +49,11 @@ non-local host or a database name that doesn't end in `_dev`/`_test`, so Western
 4. In a second browser profile (or a private window), sign in as someone else and join with the code.
 5. **Friends**: trade friend codes; the other person accepts; you see each other's verified points for today.
 6. **Profile**: the trace shows verified scores as a solid green line and unverified as dashed amber.
+
+## Putting it online
+
+See `docs/DEPLOY.md`: a free setup on Render (the website) and Neon (the database) that gives you an address anyone
+can open. Visitors play straight away as guests, and sign in with Google to keep their scores.
 
 ## Installing Noise Floor
 

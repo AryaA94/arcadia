@@ -2,7 +2,7 @@ import { api } from "../api";
 import { Avatar } from "../components/Avatar";
 import { InstallCard } from "../components/InstallCard";
 import { ScopeTrace, type TracePoint } from "../components/ScopeTrace";
-import { SignIn } from "../components/SignIn";
+import { GuestCard, SignIn } from "../components/SignIn";
 import { VerifiedBadge } from "../components/GameCard";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
@@ -35,15 +35,16 @@ export function Profile() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
-          <Avatar name={user.name ?? user.email} picture={user.picture} size={64} />
+          <Avatar name={user.name ?? user.email ?? "Guest"} picture={user.picture} size={64} />
           <div>
             <h1 className="page-title">{user.name ?? "Profile"}</h1>
-            <p className="text-sm text-dim">{user.email}</p>
+            <p className="text-sm text-dim">{user.isGuest ? "Guest, saved on this device" : user.email}</p>
           </div>
         </div>
-        <button className="btn btn-quiet" onClick={() => void signOut()}>Sign out</button>
+        {!user.isGuest && <button className="btn btn-quiet" onClick={() => void signOut()}>Sign out</button>}
       </header>
 
+      {user.isGuest && <GuestCard />}
       <InstallCard />
 
       <section className="card p-4" aria-label="Score trace">

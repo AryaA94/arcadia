@@ -11,7 +11,7 @@ interface FriendsData { code: string; friends: Person[]; incoming: Person[]; out
 /** The right-hand panel on wide screens: who your friends are and how they're doing today. */
 export function SocialPanel() {
   const { user } = useAuth();
-  const { data } = useFetch(user ? () => api<FriendsData>("/api/friends") : null, [user?.id]);
+  const { data } = useFetch(user && !user.isGuest ? () => api<FriendsData>("/api/friends") : null, [user?.id]);
   const ranked = [...(data?.friends ?? [])].sort((a, b) => (b.todayPoints ?? 0) - (a.todayPoints ?? 0));
 
   return (
@@ -23,7 +23,7 @@ export function SocialPanel() {
         </Link>
       </div>
 
-      {!user && <p className="text-sm text-dim">Sign in to see your friends and how they did today.</p>}
+      {(!user || user.isGuest) && <p className="text-sm text-dim">Sign in to see your friends and how they did today.</p>}
 
       {data && data.incoming.length > 0 && (
         <Link to="/friends" className="flex items-center gap-3 rounded-lg bg-raised p-3 no-underline hover:bg-line">
@@ -32,7 +32,7 @@ export function SocialPanel() {
         </Link>
       )}
 
-      {user && (
+      {user && !user.isGuest && (
         <section>
           <h3 className="label mb-2">Friends · verified points today</h3>
           {ranked.length === 0 ? (

@@ -63,3 +63,32 @@ def require_user(request: Request) -> User:
     if user is None:
         raise HTTPException(401, "sign in first")
     return user
+
+
+def require_member(request: Request) -> User:
+    """Signed in with an account. Guests can play but not join leagues or add friends."""
+    user = require_user(request)
+    if user.is_guest:
+        raise HTTPException(403, "create a free account to use leagues and friends (your guest scores come with you)")
+    return user
+
+
+class RateLimiter:
+    """At most `limit` events per key per `window` seconds, in memory. One server process, so this is per process."""
+
+    def __init__(self, limit: int, window: float = 3600.0):
+        self.limit, self.window, self.hits = limit, window, {}
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        import time
+
+        now = time.monotonic() if now is None else now
+        recent = [t for t in self.hits.get(key, []) if now - t < self.window]
+        if len(recent) >= self.limit:
+            self.hits[key] = recent
+            return False
+        recent.append(now)
+        self.hits[key] = recent
+        if len(self.hits) > 10_000:  # forget keys with nothing recent, so this can't grow without bound
+            self.hits = {k: v for k, v in self.hits.items() if v and now - v[-1] < self.window}
+        return True

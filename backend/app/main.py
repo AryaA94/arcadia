@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import auth, games, leagues, profile
 from .config import Settings
+from .deps import RateLimiter
 from .db import init_db, make_engine, session_factory
 from .registry import load_registry
 
@@ -23,7 +24,15 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        init_db(engine)
+        # Development keeps its database current with the same migrations production runs, so a schema change
+        # never leaves a developer's database behind. Production runs them before start (python -m app.migrate).
+        # Tests build tables directly, which is faster.
+        if settings.env == "dev":
+            from .migrate import upgrade
+
+            upgrade(settings.database_url)
+        elif settings.env == "test":
+            init_db(engine)
         log.info("games: %s", ", ".join(app.state.registry.games) or "none")
         yield
         engine.dispose()
@@ -32,6 +41,7 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
     app.state.settings = settings
     app.state.Session = session_factory(engine)
     app.state.engine = engine
+    app.state.guest_limiter = RateLimiter(settings.guest_limit_per_hour)
     app.state.registry = load_registry(settings.games_dir, strict=settings.strict_registry)
     app.state.verify_google = google_verifier or (lambda token: auth.verify_google_token(token, settings.google_client_id))
 

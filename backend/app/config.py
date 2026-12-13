@@ -55,6 +55,7 @@ class Settings:
     static_dir: Path = field(default_factory=lambda: Path(os.environ.get("ARCADIA_STATIC", ROOT / "frontend" / "dist")))
     dev_login: bool | None = None  # None = on in dev, off elsewhere
     allow_remote_db: bool = field(default_factory=lambda: os.environ.get("ARCADIA_ALLOW_REMOTE_DB") == "1")
+    guest_limit_per_hour: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_GUESTS_PER_HOUR", "30")))
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):
@@ -62,5 +63,14 @@ class Settings:
             self.dev_login = self.env != "prod"
         self.database_url = normalize_url(self.database_url)
         assert_safe_database(self.database_url, self.env, self.allow_remote_db)
-        if self.env == "prod" and self.dev_login:
-            raise UnsafeDatabase("dev login must be off in production")
+        if self.env == "prod":
+            if self.dev_login:
+                raise UnsafeDatabase("dev login must be off in production")
+            # A forgotten variable must stop the server, not quietly fall back to a development default.
+            if "ARCADIA_DATABASE_URL" not in os.environ and self.database_url == normalize_url(DEFAULT_DEV_URL):
+                raise UnsafeDatabase("ARCADIA_DATABASE_URL must be set in production")
+            prod_db = (urlparse(self.database_url.replace("postgresql+psycopg://", "postgresql://", 1)).path or "").lstrip("/")
+            if "westerndle" in prod_db.lower():
+                raise UnsafeDatabase("Arcadia must have its own database; this one looks like Westerndle's. Migrate with tools/migrate_westerndle instead.")
+            if self.secret == "dev-secret-change-me" or len(self.secret) < 24:
+                raise UnsafeDatabase("ARCADIA_SECRET must be set to a long random value in production")

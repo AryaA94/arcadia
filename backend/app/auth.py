@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -10,8 +11,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .db import LoginSession, User
-from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, new_token
+from .db import ArcadeRun, GameSession, LoginSession, Score, User
+from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, new_token, session_user
 
 router = APIRouter(prefix="/api")
 
@@ -38,22 +39,72 @@ class DevLoginIn(BaseModel):
 
 
 def user_json(u: User) -> dict:
-    return {"id": u.id, "name": u.name, "email": u.email, "picture": u.picture, "friendCode": u.friend_code}
+    return {
+        "id": u.id,
+        "name": u.name,
+        "email": None if u.is_guest else u.email,
+        "picture": u.picture,
+        "friendCode": u.friend_code,
+        "isGuest": u.is_guest,
+    }
+
+
+def merge_guest(s, guest: User, into: User) -> None:
+    """Move a guest's plays into an existing account, then remove the guest.
+
+    Where both have the same play (same game, same day), the account's own is kept, except that a finished
+    game beats an unfinished one. Nothing the account already has is overwritten.
+    """
+    mine = {(r.game_key, r.day): r for r in s.scalars(select(GameSession).where(GameSession.user_id == into.id))}
+    for gs in list(s.scalars(select(GameSession).where(GameSession.user_id == guest.id))):
+        have = mine.get((gs.game_key, gs.day))
+        if have is None:
+            gs.user_id = into.id
+        elif gs.done and not have.done:
+            s.delete(have)
+            s.flush()
+            gs.user_id = into.id
+        else:
+            s.delete(gs)
+    s.flush()
+    have_scores = {(r.game_key, r.play_key) for r in s.scalars(select(Score).where(Score.user_id == into.id))}
+    for sc in list(s.scalars(select(Score).where(Score.user_id == guest.id))):
+        if (sc.game_key, sc.play_key) in have_scores:
+            s.delete(sc)
+        else:
+            sc.user_id = into.id
+    for run in s.scalars(select(ArcadeRun).where(ArcadeRun.user_id == guest.id)):
+        run.user_id = into.id
+    s.flush()
+    for ls in s.scalars(select(LoginSession).where(LoginSession.user_id == guest.id)):
+        s.delete(ls)
+    s.flush()
+    s.delete(guest)
 
 
 def _sign_in(request: Request, response: Response, sub: str, email: str, name: str | None, picture: str | None) -> dict:
     Session = request.app.state.Session
     raw, now = new_token(), datetime.now(timezone.utc)
+    guest = session_user(request)
+    guest = guest if guest is not None and guest.is_guest else None
     for attempt in (1, 2):  # a first sign-in from two tabs can collide on the unique id
         try:
             with Session() as s, s.begin():
                 user = s.scalar(select(User).where(User.google_sub == sub))
-                if user is None:
+                g = s.get(User, guest.id) if guest else None
+                if user is None and g is not None:
+                    # A guest signing in for the first time: the guest row simply becomes the account.
+                    user = g
+                    user.google_sub, user.is_guest = sub, False
+                    user.email, user.name, user.picture, user.last_login_at = email, name, picture, now
+                elif user is None:
                     user = User(google_sub=sub, email=email, name=name, picture=picture)
                     s.add(user)
                     s.flush()
                 else:
                     user.email, user.name, user.picture, user.last_login_at = email, name, picture, now
+                    if g is not None and g.id != user.id:
+                        merge_guest(s, g, user)
                 s.add(LoginSession(token_hash=hash_token(raw), user_id=user.id, expires_at=now + timedelta(days=SESSION_DAYS)))
                 for old in s.scalars(select(LoginSession).where(LoginSession.expires_at < now)):
                     s.delete(old)
@@ -97,6 +148,28 @@ def dev_sign_in(body: DevLoginIn, request: Request, response: Response):
     name = body.name.strip()
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "player"
     return _sign_in(request, response, f"dev:{slug}", f"{slug}@dev.local", name, None)
+
+
+@router.post("/auth/guest")
+def guest_sign_in(request: Request, response: Response):
+    """Play without an account. Anyone can; it is rate limited per address so it can't be used to flood the database."""
+    check_origin(request)
+    existing = session_user(request)
+    if existing is not None:
+        return {"user": user_json(existing)}
+    ip = request.client.host if request.client else "unknown"
+    if not request.app.state.guest_limiter.allow(ip):
+        raise HTTPException(429, "too many new guests from this connection; try again later or sign in")
+    tag = secrets.token_hex(8)
+    raw, now = new_token(), datetime.now(timezone.utc)
+    with request.app.state.Session() as s, s.begin():
+        user = User(google_sub=f"guest:{tag}", email=f"guest-{tag}@guest.invalid", name=f"Guest {secrets.randbelow(9000) + 1000}", is_guest=True)
+        s.add(user)
+        s.flush()
+        s.add(LoginSession(token_hash=hash_token(raw), user_id=user.id, expires_at=now + timedelta(days=SESSION_DAYS)))
+        out = {"user": user_json(user)}
+    response.set_cookie(COOKIE, raw, max_age=SESSION_DAYS * 86400, httponly=True, secure=cookie_secure(request), samesite="lax", path="/")
+    return out
 
 
 @router.post("/auth/logout")

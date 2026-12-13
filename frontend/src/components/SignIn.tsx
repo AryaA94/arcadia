@@ -80,12 +80,22 @@ export function SignIn() {
   );
 }
 
-export function SignInGate({ why }: { why: string }) {
+export function SignInGate({ why, title = "Sign in" }: { why: string; title?: string }) {
   return (
     <section className="card p-5">
-      <h2 className="text-xl font-semibold">Sign in</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       <p className="mb-4 mt-1 text-dim">{why}</p>
       <SignIn />
     </section>
+  );
+}
+
+/** Shown to someone playing as a guest: their scores are safe on this device until they sign in, and come with them. */
+export function GuestCard() {
+  return (
+    <SignInGate
+      title="You're playing as a guest"
+      why="Your scores are saved on this device. Sign in to keep them on every device, join leagues and add friends. Everything you've played comes with you."
+    />
   );
 }

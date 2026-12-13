@@ -1,0 +1,19 @@
+# Render Blueprint: Render reads this when you create the service from the repository (New > Blueprint).
+services:
+  - type: web
+    name: arcadia
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health   # answers without touching the database, so health checks don't wake it
+    autoDeploy: true
+    envVars:
+      - key: ARCADIA_ENV
+        value: prod
+      - key: ARCADIA_SECRET        # Render makes a long random value once and keeps it
+        generateValue: true
+      - key: ARCADIA_DATABASE_URL  # paste the Neon connection string in the Render dashboard
+        sync: false
+      - key: GOOGLE_CLIENT_ID      # paste it in the dashboard (see docs/DEPLOY.md)
+        sync: false
+      - key: ARCADIA_TZ            # which timezone a "day" follows for the daily games
+        value: America/Toronto
