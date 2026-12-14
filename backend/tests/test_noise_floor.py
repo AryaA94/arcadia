@@ -70,4 +70,4 @@ def test_the_hub_folder_is_a_valid_game():
     m = json.loads((ROOT / "games" / "noise-floor" / "manifest.json").read_text())
     assert m["type"] == "sandboxed" and m["cadence"] == "daily" and m["score"]["max"] == 700  # 7 prompts x 100 points
     assert set(m["capabilities"]) == {"wasm", "fonts"}
-    assert (ROOT / "games" / "noise-floor" / "cover.svg").is_file()
+    assert (ROOT / "games" / "noise-floor" / m["cover"]).is_file()

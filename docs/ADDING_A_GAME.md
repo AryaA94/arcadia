@@ -57,7 +57,7 @@ lists the reason under `gameErrors` in dev.
 ```
 
 `accent` is the game's colour as `#rrggbb`. `motion` is the animation its card plays on hover and its play page plays once on
-opening: `tiles` (guess tiles flip), `digits` (number wheels roll), `radar` (a target lock-on) or `sonar` (a dive and ping).
+opening: `tiles` (guess tiles flip), `digits` (number wheels roll), `radar` (a target lock-on) or `sonar` (a beacon sinks on a cable and pings).
 Games without a theme simply don't animate. Nothing animates for visitors whose device asks for reduced motion.
 A game that leaves the hub (`external`) opens in a new tab.
 

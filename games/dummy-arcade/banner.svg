@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18181b"/><stop offset="1" stop-color="#09090a"/></linearGradient>
-<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".85"/><stop offset=".65" stop-color="#000" stop-opacity="0"/></linearGradient></defs>
-<rect width="1280" height="540" fill="url(#bg)"/>
-<circle cx="940" cy="200" r="40" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="2"/><circle cx="940" cy="200" r="90" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="2"/><circle cx="940" cy="200" r="140" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="2"/><circle cx="940" cy="200" r="190" fill="none" stroke="#fff" stroke-opacity="0.14" stroke-width="2"/><circle cx="940" cy="200" r="240" fill="none" stroke="#fff" stroke-opacity="0.08" stroke-width="2"/><path d="M940 0 V540 M600 200 H1280" stroke="#fff" stroke-opacity=".15"/><circle cx="940" cy="200" r="12" fill="#e5484d"/><circle cx="940" cy="200" r="28" fill="none" stroke="#e5484d" stroke-width="3"/>
-<rect width="1280" height="540" fill="url(#fade)"/>
-<rect x="0.5" y="0.5" width="1279" height="539" fill="none" stroke="#fff" stroke-opacity=".08"/>
-</svg>

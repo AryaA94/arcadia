@@ -5,7 +5,7 @@
   "type": "sandboxed",
   "theme": {"accent": "#69e2ff", "motion": "sonar"},
   "cadence": "daily",
-  "cover": "cover.svg",
+  "cover": "cover.webp",
   "minSeconds": 20,
   "capabilities": [
     "wasm",
@@ -40,5 +40,5 @@
   },
   "releaseDate": "2026-10-24",
   "featured": true,
-  "banner": "banner.svg"
+  "banner": "banner.webp"
 }

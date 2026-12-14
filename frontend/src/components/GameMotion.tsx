@@ -5,7 +5,7 @@ const idx = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /**
  * A game's own motion, drawn from its manifest theme: Westerndle's guess tiles flip, Number Hunt's digits roll and settle,
- * Signal Lock's radar locks on, Noise Floor's ROV dives on its cable. Pure decoration, so it is hidden from screen readers
+ * Signal Lock's radar locks on, Noise Floor's beacon sinks on its cable and pings. Pure decoration, so it is hidden from screen readers
  * and from anyone who asks their device for less motion. "hover" plays while a card is hovered or focused; "launch" plays
  * on the play page. The animation itself lives in index.css.
  */

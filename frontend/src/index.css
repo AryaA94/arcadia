@@ -119,10 +119,9 @@
   animation: gm-lock 1.8s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
 @keyframes gm-lock { 0% { transform: scale(2.2) rotate(40deg); opacity: 0; } 30% { opacity: 1; } 55%, 85% { transform: scale(1) rotate(0); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0; } }
 
-/* Noise Floor: the ROV sinks on its cable and pings the depths */
+/* Noise Floor: a beacon sinks on its cable and pings the depths */
 .gm-dive { position: absolute; left: 50%; top: 40%; width: 0; animation: gm-descend 2.8s ease-in-out infinite alternate; }
 .gm-cable { position: absolute; left: -0.75px; bottom: 0; width: 1.5px; height: 90cqw; background: repeating-linear-gradient(to bottom, var(--gm) 0 6px, transparent 6px 11px); opacity: 0.8; }
-.gm-rov { position: absolute; left: -9cqw; top: 0; width: 18cqw; height: 9cqw; border-radius: 3cqw; background: color-mix(in srgb, var(--gm) 25%, #0d0d0f); box-shadow: inset 0 0 0 1.5px var(--gm), 0 0 4cqw color-mix(in srgb, var(--gm) 55%, transparent); }
-.gm-rov::after { content: ""; position: absolute; left: 50%; bottom: -1.5cqw; width: 3cqw; height: 3cqw; translate: -50% 0; border-radius: 50%; background: var(--gm); box-shadow: 0 0 3cqw 1cqw var(--gm); }
+.gm-rov { position: absolute; left: -2.5cqw; top: 0; width: 5cqw; height: 5cqw; border-radius: 50%; background: var(--gm); box-shadow: 0 0 4cqw 1.5cqw color-mix(in srgb, var(--gm) 60%, transparent); }
 @keyframes gm-descend { from { transform: translateY(-14cqw); } to { transform: translateY(14cqw); } }
 .gm-ping { position: absolute; left: 50%; top: 58%; width: 80%; aspect-ratio: 2 / 1; translate: -50% -50%; border: 1px solid color-mix(in srgb, var(--gm) 70%, transparent); border-radius: 50%; animation: gm-ring 2.8s ease-out infinite; animation-delay: calc(var(--i) * 0.9s); }

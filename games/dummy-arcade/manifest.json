@@ -5,7 +5,7 @@
   "type": "sandboxed",
   "theme": {"accent": "#e5484d", "motion": "radar"},
   "cadence": "anytime",
-  "cover": "cover.svg",
+  "cover": "cover.webp",
   "minSeconds": 9,
   "score": {
     "mode": "linear",
@@ -32,7 +32,7 @@
     "url": "https://github.com/AryaA94"
   },
   "releaseDate": "2026-12-12",
-  "banner": "banner.svg",
+  "banner": "banner.webp",
   "screenshots": [
     "screenshot-1.png"
   ]

@@ -6,7 +6,7 @@
   "url": "https://westerndle.onrender.com",
   "theme": {"accent": "#d9a441", "motion": "tiles"},
   "cadence": "daily",
-  "cover": "cover.svg",
+  "cover": "cover.webp",
   "score": {
     "mode": "linear",
     "min": 0,
@@ -36,7 +36,7 @@
   },
   "releaseDate": "2026-11-17",
   "featured": true,
-  "banner": "banner.svg",
+  "banner": "banner.webp",
   "screenshots": [
     "screenshot-1.jpg",
     "screenshot-2.jpg"

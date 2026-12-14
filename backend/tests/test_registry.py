@@ -73,7 +73,7 @@ def test_verified_game_missing_functions_is_rejected(tmp_path):
 def test_server_code_is_never_served(client):
     assert client.get("/api/game-files/dummy-verified/server.py").status_code == 404
     assert client.get("/api/game-files/westerndle/manifest.json").status_code == 404  # verified and external games serve only their cover
-    assert client.get("/api/game-files/westerndle/cover.svg").status_code == 200
+    assert client.get("/api/game-files/westerndle/cover.webp").status_code == 200
     assert client.get("/api/game-files/dummy-arcade/../dummy-verified/server.py").status_code == 404
     assert client.get("/api/game-files/dummy-arcade/%2e%2e/dummy-verified/server.py").status_code == 404
 

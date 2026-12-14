@@ -34,7 +34,7 @@ def test_the_catalog_lists_every_game_with_store_fields(client):
     body = client.get("/api/catalog").json()
     assert {g["key"] for g in body["items"]} == KEYS and body["total"] == 4
     westerndle = next(g for g in body["items"] if g["key"] == "westerndle")
-    assert westerndle["genres"] == ["puzzle", "trivia"] and westerndle["cover"].endswith("cover.svg")
+    assert westerndle["genres"] == ["puzzle", "trivia"] and westerndle["cover"].endswith("cover.webp")
     assert westerndle["releaseDate"] == "2026-11-17" and westerndle["isFavorite"] is False
     assert "description" not in westerndle  # the long text belongs to the detail page
     assert "folder" not in json.dumps(body) and "module" not in json.dumps(body)
@@ -175,7 +175,7 @@ def test_game_detail(app, client, alice):
     d = client.get("/api/games/westerndle/detail").json()
     assert d["name"] == "Westerndle" and d["description"].startswith("A daily Wordle-style") and d["developer"]["name"] == "AryaA94"
     assert [g["label"] for g in d["genres"]] == ["Puzzle", "Trivia"] and d["external"] is True and d["personal"] is None
-    assert d["banner"].endswith("banner.svg") and d["screenshots"] == ["/api/game-files/westerndle/screenshot-1.jpg", "/api/game-files/westerndle/screenshot-2.jpg"]
+    assert d["banner"].endswith("banner.webp") and d["screenshots"] == ["/api/game-files/westerndle/screenshot-1.jpg", "/api/game-files/westerndle/screenshot-2.jpg"]
     assert {g["key"] for g in d["similar"]} <= KEYS - {"westerndle"} and d["similar"]
     assert "items" not in d and "players" not in d  # other players come from the leaderboard endpoint, not the game page
     mine = alice.get("/api/games/dummy-verified/detail").json()
@@ -201,10 +201,11 @@ def test_detail_never_exposes_server_paths_or_keys(client):
 
 def test_banners_are_served_for_every_game_type_but_code_is_not(client):
     for key in KEYS:
-        assert client.get(f"/api/game-files/{key}/banner.svg").status_code == 200
+        banner = client.get(f"/api/games/{key}/detail").json()["banner"]
+        assert client.get(banner).status_code == 200
     assert client.get("/api/game-files/dummy-verified/server.py").status_code == 404
     assert client.get("/api/game-files/dummy-verified/manifest.json").status_code == 404
-    assert client.get("/api/game-files/westerndle/banner.svg").headers["content-security-policy"].startswith("default-src 'none'")
+    assert client.get("/api/game-files/dummy-verified/banner.svg").headers["content-security-policy"].startswith("default-src 'none'")
 
 
 # --- favourites -----------------------------------------------------------------------------------------------------
