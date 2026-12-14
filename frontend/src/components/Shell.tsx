@@ -1,19 +1,21 @@
-import { CalendarDays, Gamepad2, Search, Store, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarDays, Search, Store, Swords, UserRound, type LucideIcon } from "lucide-react";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../useAuth";
 import { useGames } from "../useGames";
 import { Avatar } from "./Avatar";
 import { NotificationBell } from "./NotificationBell";
 import { SocialPanel } from "./SocialPanel";
 
-export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
-  { to: "/", label: "Store", Icon: Store, end: true },
+/** Four places, not six: Arcade lives inside the Store, and League and Friends are two sides of Compete. */
+export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean; also?: string[] }[] = [
+  { to: "/", label: "Store", Icon: Store, end: true, also: ["/browse", "/arcade", "/library", "/game"] },
   { to: "/today", label: "Today", Icon: CalendarDays },
-  { to: "/arcade", label: "Arcade", Icon: Gamepad2 },
-  { to: "/league", label: "League", Icon: Trophy },
-  { to: "/friends", label: "Friends", Icon: Users },
+  { to: "/league", label: "Compete", Icon: Swords, also: ["/friends"] },
   { to: "/profile", label: "Profile", Icon: UserRound },
 ];
+
+/** Highlight a tab for its own page and for the pages grouped under it. */
+const isOn = (pathname: string, t: { to: string; also?: string[] }) => [t.to, ...(t.also ?? [])].some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
 
 function Wordmark() {
   return (
@@ -75,23 +77,16 @@ export function Shell() {
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface p-5 md:flex">
         <Wordmark />
         <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
-          {TABS.map(({ to, label, Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex min-h-11 items-center gap-3 rounded-md px-3 font-medium no-underline transition-colors ${isActive ? "bg-white/10 text-ink" : "text-dim hover:bg-raised hover:text-ink"}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={19} aria-hidden="true" className={isActive ? "text-ink" : ""} />
-                  {label}
-                </>
-              )}
-            </NavLink>
-          ))}
+          {TABS.map((t) => {
+            const on = isOn(pathname, t);
+            return (
+              <Link key={t.to} to={t.to} aria-current={on ? "page" : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-md px-3 font-medium no-underline transition-colors ${on ? "bg-white/10 text-ink" : "text-dim hover:bg-raised hover:text-ink"}`}>
+                <t.Icon size={19} aria-hidden="true" className={on ? "text-ink" : ""} />
+                {t.label}
+              </Link>
+            );
+          })}
         </nav>
       </aside>
 
@@ -112,12 +107,12 @@ export function Shell() {
       </div>
 
       {/* Mobile: tabs at the thumb */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {TABS.map(({ to, label, Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline ${isActive ? "text-ink" : "text-dim"}`}>
-            <Icon size={21} aria-hidden="true" />
-            {label}
-          </NavLink>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        {TABS.map((t) => (
+          <Link key={t.to} to={t.to} aria-current={isOn(pathname, t) ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline ${isOn(pathname, t) ? "text-ink" : "text-dim"}`}>
+            <t.Icon size={21} aria-hidden="true" />
+            {t.label}
+          </Link>
         ))}
       </nav>
     </div>

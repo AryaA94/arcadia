@@ -73,12 +73,12 @@ const other = await player(`Ben${stamp}`);
 await other.page.goto(`${base}/game/dummy-verified`);
 await other.page.getByRole("button", { name: /Add to favorites/ }).waitFor();
 
-// Phone layout: six tabs fit, and the carousel and cards don't overflow sideways
+// Phone layout: the four tabs fit, and the carousel and cards don't overflow sideways
 const phone = await player(`Cy${stamp}`, { width: 360, height: 740 });
 await phone.page.goto(base);
 await phone.page.getByRole("region", { name: "Featured games" }).waitFor();
 const nav = phone.page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
-assert.equal(await nav.getByRole("link").count(), 6);
+assert.equal(await nav.getByRole("link").count(), 4);
 const overflow = await phone.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 assert.ok(overflow <= 0, `page scrolls sideways by ${overflow}px`);
 await phone.page.screenshot({ path: `${shots}/13-store-mobile.png` });

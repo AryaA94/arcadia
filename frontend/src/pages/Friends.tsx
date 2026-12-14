@@ -7,6 +7,7 @@ import { ChallengeButton, ChallengesSection, useChallenges } from "../components
 import { ReportButton } from "../components/ReportButton";
 import { SharingToggle } from "../components/SharingToggle";
 import { SignInGate } from "../components/SignIn";
+import { CompeteTabs } from "../components/CompeteTabs";
 import { ErrorNote, ListSkeleton } from "../components/Skeleton";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
@@ -44,9 +45,12 @@ export function Friends() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="label">Share your code to connect</p>
-        <h1 className="page-title">Friends</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label">Share your code to connect</p>
+          <h1 className="page-title">Friends</h1>
+        </div>
+        <CompeteTabs />
       </header>
       {error && !data && <ErrorNote message={error} retry={reload} />}
 

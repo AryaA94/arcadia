@@ -30,7 +30,7 @@ while (Date.now() - t0 < 10400) {
 await page.getByText(/Saved: \d+\/100/).waitFor({ timeout: 8000 });
 
 // 3. Leagues and friends are for accounts
-await page.getByRole("link", { name: "League" }).last().click();
+await page.getByRole("link", { name: "Compete" }).last().click();
 await page.getByRole("heading", { name: "Create a free account" }).waitFor();
 
 // 4. Sign in: the same person, now with an account, and the score is still there
@@ -43,7 +43,7 @@ const scores = await (await page.request.get(`${base}/api/me/scores`)).json();
 assert.equal(scores.filter((s) => s.game === "dummy-arcade").length, 1, "the guest's score came with them");
 assert.equal(scores[0].verified, false);
 assert.equal((await (await page.request.get(`${base}/api/me`)).json()).user.isGuest, false);
-await page.getByRole("link", { name: "League" }).last().click();
+await page.getByRole("link", { name: "Compete" }).last().click();
 await page.getByLabel("New league").waitFor(); // now a full member
 
 assert.deepEqual(errors, [], errors.join("\n"));

@@ -91,7 +91,7 @@ const sandboxLeak = await frameEl.elementHandle().then((h) => h.contentFrame()).
 assert.match(sandboxLeak, /^blocked:/, "sandboxed game can't touch storage/cookies");
 
 // 6. League: only the verified score counts
-await pa.getByRole("link", { name: "League" }).last().click();
+await pa.getByRole("link", { name: "Compete" }).last().click();
 await pa.getByLabel("New league").fill(`Lab ${stamp}`);
 await pa.getByRole("button", { name: "Create league" }).click();
 await pa.getByRole("tab", { name: "Today" }).click();
@@ -110,14 +110,14 @@ const b = await newPlayer(`Ben ${stamp}`, { width: 1280, height: 800 });
 const pb = b.page;
 await signIn(pb, `Ben ${stamp}`);
 assert.equal(await pb.getByRole("navigation", { name: "Main" }).filter({ visible: true }).count(), 1, "side nav on desktop");
-await pb.getByRole("link", { name: "League" }).first().click();
+await pb.getByRole("link", { name: "Compete" }).first().click();
 await pb.getByLabel("Join with a code").fill(code);
 await pb.getByRole("button", { name: "Join league" }).click();
 await pb.getByRole("tab", { name: "Today" }).click();
 await pb.getByText(`Ada ${stamp}`).waitFor();
 await pb.screenshot({ path: `${shots}/06-league-desktop.png` });
-await pb.getByRole("link", { name: "Friends" }).first().click();
-const adaCode = await pa.getByRole("link", { name: "Friends" }).last().click().then(() => pa.getByTestId("friend-code").innerText());
+await pb.getByRole("navigation", { name: "Compete" }).getByRole("link", { name: "Friends" }).click();
+const adaCode = await pa.getByRole("navigation", { name: "Compete" }).getByRole("link", { name: "Friends" }).click().then(() => pa.getByTestId("friend-code").innerText());
 await pb.getByLabel("Add a friend").fill(adaCode);
 await pb.getByRole("button", { name: "Add" }).click();
 await pb.getByText("Request sent.").waitFor();

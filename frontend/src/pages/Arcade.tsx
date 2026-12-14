@@ -1,5 +1,6 @@
 import { CircleHelp } from "lucide-react";
 import { GameCard } from "../components/GameCard";
+import { StoreTabs } from "../components/StoreTabs";
 import { useGames } from "../useGames";
 import { CardGridSkeleton, ErrorNote } from "../components/Skeleton";
 
@@ -9,9 +10,12 @@ export function Arcade() {
   const shown = filter(anytime);
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="label">Play any time</p>
-        <h1 className="page-title">Arcade</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label">Play any time</p>
+          <h1 className="page-title">Arcade</h1>
+        </div>
+        <StoreTabs />
       </header>
       <p className="card flex max-w-2xl items-start gap-3 p-4 text-sm text-dim">
         <CircleHelp size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-amber" />

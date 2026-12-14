@@ -6,6 +6,7 @@ import { ReportButton } from "../components/ReportButton";
 import { SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
+import { CompeteTabs } from "../components/CompeteTabs";
 import { ErrorNote, ListSkeleton } from "../components/Skeleton";
 
 interface LeagueSummary { id: number; name: string; code: string; members: number; isOwner: boolean }
@@ -95,9 +96,12 @@ export function League() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="label">Verified scores only</p>
-        <h1 className="page-title">League</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label">Verified scores only</p>
+          <h1 className="page-title">League</h1>
+        </div>
+        <CompeteTabs />
       </header>
 
       {list.length > 0 && (

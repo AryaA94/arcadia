@@ -14,7 +14,7 @@ const GAMES = [
 
 function mockApi(user: object | null) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    const body = url === "/api/me" ? { user } : url === "/api/auth/config" ? { googleClientId: null, devLogin: true } : url === "/api/games" ? { date: "2026-12-12", games: GAMES } : url.startsWith("/api/me/stats") ? { games: [], verifiedPlays: 0 } : url === "/api/friends" ? { code: "ABC234", friends: [{ userId: 2, name: "Ben", friendshipId: 1, todayPoints: 40, todayPlays: 1 }], incoming: [], outgoing: [] } : [];
+    const body = url === "/api/me" ? { user } : url === "/api/auth/config" ? { googleClientId: null, devLogin: true } : url === "/api/games" ? { date: "2026-12-12", games: GAMES } : url.startsWith("/api/me/stats") ? { games: [], verifiedPlays: 0 } : url === "/api/challenges" ? { incoming: [], active: [], finished: [] } : url === "/api/feed" ? { items: [], days: 14 } : url === "/api/me/settings" ? { shareActivity: true } : url === "/api/notifications/unread-count" ? { unread: 0 } : url === "/api/friends" ? { code: "ABC234", friends: [{ userId: 2, name: "Ben", friendshipId: 1, todayPoints: 40, todayPlays: 1 }], incoming: [], outgoing: [] } : [];
     return { ok: true, status: 200, json: async () => body } as Response;
   }));
 }
@@ -26,17 +26,26 @@ beforeEach(() => mockApi(me));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("hub shell", () => {
-  it("has the six tabs in both the side nav and the mobile tab bar", async () => {
+  it("has four tabs, not six, in both the side nav and the mobile tab bar", async () => {
     renderAt("/");
     const navs = await screen.findAllByRole("navigation", { name: "Main" });
     expect(navs).toHaveLength(2);
-    for (const nav of navs) expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Store", "Today", "Arcade", "League", "Friends", "Profile"]);
+    for (const nav of navs) expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Store", "Today", "Compete", "Profile"]);
   });
 
-  it("navigates between tabs", async () => {
+  it("finds the arcade inside the store, and leagues and friends inside Compete", async () => {
     renderAt("/");
-    await userEvent.click((await screen.findAllByRole("link", { name: "Arcade" }))[0]);
+    const store = await screen.findByRole("navigation", { name: "Store" });
+    await userEvent.click(within(store).getByRole("link", { name: "Arcade" }));
     expect(await screen.findByRole("heading", { name: "Arcade" })).toBeInTheDocument();
+    const [side] = screen.getAllByRole("navigation", { name: "Main" });
+    expect(within(side).getByRole("link", { name: "Store" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(within(side).getByRole("link", { name: "Compete" }));
+    const compete = await screen.findByRole("navigation", { name: "Compete" });
+    await userEvent.click(within(compete).getByRole("link", { name: "Friends" }));
+    expect(await screen.findByRole("heading", { name: "Friends" })).toBeInTheDocument();
+    expect(within(side).getByRole("link", { name: "Compete" })).toHaveAttribute("aria-current", "page");
+    expect(within(side).getByRole("link", { name: "Store" })).not.toHaveAttribute("aria-current");
   });
 });
 

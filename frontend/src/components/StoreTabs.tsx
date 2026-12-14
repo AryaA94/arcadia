@@ -3,10 +3,11 @@ import { NavLink } from "react-router-dom";
 const LINKS = [
   { to: "/", label: "Discover", end: true },
   { to: "/browse", label: "Browse all" },
+  { to: "/arcade", label: "Arcade" },
   { to: "/library", label: "Library" },
 ];
 
-/** The store's own sub-navigation: the front page, the full catalogue, and the player's library. */
+/** The store's own sub-navigation: the front page, the full catalogue, the browser-game arcade, and the player's library. */
 export function StoreTabs() {
   return (
     <nav aria-label="Store" className="inline-flex w-fit rounded-lg bg-raised p-1">
