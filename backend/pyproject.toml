@@ -17,4 +17,4 @@ ignore = ["S101", "E501"]  # assert is fine in tests; long lines are not enforce
 "tools/*" = ["S608"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends"]  # Depends(...) as a default argument is how FastAPI declares dependencies
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]  # Depends(...) as a default argument is how FastAPI declares dependencies

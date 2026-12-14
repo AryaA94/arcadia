@@ -39,6 +39,12 @@ class User(Base):
     # and it becomes (or merges into) a normal account when they sign in. Guests can't join leagues or add friends.
     is_guest: Mapped[bool] = mapped_column(Boolean, default=False, server_default=expression.false())
     friend_code: Mapped[str] = mapped_column(String(8), unique=True, default=new_code)
+    # "player" or "admin". Admin is granted only by ARCADIA_ADMIN_EMAILS (set at sign-in, and re-checked on every admin
+    # request), never by any API, so nobody can promote themselves.
+    role: Mapped[str] = mapped_column(String(16), default="player", server_default="player")
+    # A suspended account can't sign in or use the site. The reason is kept for admins and never shown to others.
+    banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ban_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -105,6 +111,10 @@ class Score(Base):
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # An admin can invalidate a score (cheating, a bug). The row stays, so the play can't be submitted again and the
+    # decision is on record, but it no longer counts anywhere.
+    invalidated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    invalidated_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class ImportedStats(Base):
@@ -149,6 +159,52 @@ class Friendship(Base):
     addressee_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     accepted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Block(Base):
+    """`blocker` doesn't want to hear from `blocked`: no friend requests either way, and any friendship is ended."""
+
+    __tablename__ = "blocks"
+    __table_args__ = (UniqueConstraint("blocker_id", "blocked_id", name="uq_block_pair"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    blocked_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Report(Base):
+    """A player's report about another player or a league, for an admin to look at."""
+
+    __tablename__ = "reports"
+    __table_args__ = (Index("ix_reports_status", "status", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    reporter_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)  # emptied if the reporter deletes their account
+    target_type: Mapped[str] = mapped_column(String(16))  # "user" or "league"
+    target_id: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(24))
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open | actioned | dismissed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    handled_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    handler_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class AuditLog(Base):
+    """What privileged people did. Rows are only ever added. They hold ids, never emails or other personal details."""
+
+    __tablename__ = "audit_log"
+    __table_args__ = (Index("ix_audit_at", "at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)  # emptied if that account is deleted
+    action: Mapped[str] = mapped_column(String(48))
+    target_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    target_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
 def make_engine(url: str):

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from .db import ArcadeRun, GameSession, LoginSession, Score, User
-from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, new_token, rate_limit, session_user
+from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, is_admin, new_token, rate_limit, session_user
 from .security import client_ip
 
 router = APIRouter(prefix="/api")
@@ -39,7 +39,7 @@ class DevLoginIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
 
 
-def user_json(u: User) -> dict:
+def user_json(u: User, admin: bool = False) -> dict:
     return {
         "id": u.id,
         "name": u.name,
@@ -47,6 +47,7 @@ def user_json(u: User) -> dict:
         "picture": u.picture,
         "friendCode": u.friend_code,
         "isGuest": u.is_guest,
+        "isAdmin": admin,
     }
 
 
@@ -108,10 +109,14 @@ def _sign_in(request: Request, response: Response, sub: str, email: str, name: s
                     user.email, user.name, user.picture, user.last_login_at = email, name, picture, now
                     if g is not None and g.id != user.id:
                         merge_guest(s, g, user)
+                if user.banned_at is not None:
+                    raise HTTPException(403, "This account has been suspended.")
+                # Administrators are exactly the configured Google emails; nothing a client sends can change this.
+                user.role = "admin" if (not user.is_guest and email.lower() in request.app.state.settings.admin_emails) else "player"
                 s.add(LoginSession(token_hash=hash_token(raw), user_id=user.id, expires_at=now + timedelta(days=SESSION_DAYS)))
                 for old in s.scalars(select(LoginSession).where(LoginSession.expires_at < now)):
                     s.delete(old)
-                out = {"user": user_json(user)}
+                out = {"user": user_json(user, is_admin(user, request.app.state.settings))}
             break
         except IntegrityError:
             if attempt == 2:
@@ -159,7 +164,9 @@ def guest_sign_in(request: Request, response: Response):
     check_origin(request)
     existing = session_user(request)
     if existing is not None:
-        return {"user": user_json(existing)}
+        if existing.banned_at is not None:
+            raise HTTPException(403, "This account has been suspended.")
+        return {"user": user_json(existing, is_admin(existing, request.app.state.settings))}
     ip = client_ip(request, request.app.state.settings.proxy_hops)
     if not request.app.state.guest_limiter.allow(ip):
         raise HTTPException(429, "too many new guests from this connection; try again later or sign in")
@@ -200,5 +207,8 @@ def sign_out_everywhere(request: Request, response: Response, user: User = Depen
 
 
 @router.get("/me")
-def me(user: User | None = Depends(current_user)):
-    return {"user": user_json(user) if user else None}
+def me(request: Request):
+    user = session_user(request)
+    if user is not None and user.banned_at is not None:
+        return {"user": None, "suspended": True}
+    return {"user": user_json(user, is_admin(user, request.app.state.settings)) if user else None}

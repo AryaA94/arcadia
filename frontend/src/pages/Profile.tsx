@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import { api } from "../api";
+import { AccountSection } from "../components/AccountSection";
 import { Avatar } from "../components/Avatar";
 import { InstallCard } from "../components/InstallCard";
 import { ScopeTrace, type TracePoint } from "../components/ScopeTrace";
@@ -41,7 +43,10 @@ export function Profile() {
             <p className="text-sm text-dim">{user.isGuest ? "Guest, saved on this device" : user.email}</p>
           </div>
         </div>
-        {!user.isGuest && <button className="btn btn-quiet" onClick={() => void signOut()}>Sign out</button>}
+        <div className="flex gap-2">
+          {user.isAdmin && <Link to="/admin" className="btn btn-quiet no-underline">Admin</Link>}
+          {!user.isGuest && <button className="btn btn-quiet" onClick={() => void signOut()}>Sign out</button>}
+        </div>
       </header>
 
       {user.isGuest && <GuestCard />}
@@ -82,6 +87,8 @@ export function Profile() {
           </div>
         </section>
       )}
+
+      <AccountSection />
 
       {rows.length > 0 && (
         <section aria-label="Recent scores">

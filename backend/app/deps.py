@@ -6,7 +6,7 @@ import hashlib
 import secrets
 import threading
 import time
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
@@ -44,21 +44,30 @@ def cookie_secure(request: Request) -> bool:
 
 
 def session_user(request: Request) -> User | None:
+    """The user this request's login cookie belongs to (suspended accounts included; see current_user)."""
     raw = request.cookies.get(COOKIE)
     if not raw:
         return None
     with request.app.state.Session() as s:
-        return s.scalar(
-            select(User)
+        row = s.execute(
+            select(User, LoginSession.created_at)
             .join(LoginSession, LoginSession.user_id == User.id)
             .where(LoginSession.token_hash == hash_token(raw), LoginSession.expires_at > datetime.now(UTC))
-        )
+        ).first()
+    if row is None:
+        return None
+    request.state.login_created_at = row[1]
+    return row[0]
 
 
 def current_user(request: Request) -> User | None:
+    """The signed-in user, or None. A suspended account is refused everywhere with a 403."""
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         check_origin(request)
-    return session_user(request)
+    user = session_user(request)
+    if user is not None and user.banned_at is not None:
+        raise HTTPException(403, "This account has been suspended.")
+    return user
 
 
 def require_user(request: Request) -> User:
@@ -130,3 +139,31 @@ def rate_limit(name: str, limit: int, window: float = 3600.0, by: str = "session
                 raise HTTPException(429, "too many requests; slow down and try again shortly", headers={"Retry-After": str(lim.retry_after(key))})
 
     return dependency
+
+
+def is_admin(user: User | None, settings) -> bool:
+    """Admin = the role is set AND the account's verified Google email is still on the configured list.
+
+    Both are required, so taking someone off ARCADIA_ADMIN_EMAILS ends their access at once, and no stored role alone
+    can grant it. Guests have no real email and are never admins.
+    """
+    return bool(user and not user.is_guest and user.role == "admin" and user.email.lower() in settings.admin_emails)
+
+
+def require_admin(request: Request) -> User:
+    user = require_user(request)
+    if not is_admin(user, request.app.state.settings):
+        raise HTTPException(403, "administrators only")  # the same answer for everyone who isn't one
+    return user
+
+
+def require_fresh_admin(request: Request) -> User:
+    """An admin who signed in recently. Used for actions that are hard to undo or that affect other people."""
+    user = require_admin(request)
+    created = getattr(request.state, "login_created_at", None)
+    if created is not None and created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+    minutes = request.app.state.settings.admin_reauth_minutes
+    if created is None or datetime.now(UTC) - created > timedelta(minutes=minutes):
+        raise HTTPException(403, "reauth_required")
+    return user

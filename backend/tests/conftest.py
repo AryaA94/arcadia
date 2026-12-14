@@ -21,8 +21,33 @@ def fake_google(token: str) -> dict:
 def make_settings(tmp_path, games_dir=None, **kw) -> Settings:
     # TEST_DATABASE_URL runs the same suite against PostgreSQL (the database must end in _test).
     url = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{tmp_path}/test.db")
+    kw.setdefault("admin_emails", frozenset({"boss@dev.local"}))  # signing in as "Boss" with the dev login makes an administrator
     return Settings(database_url=url, env="test", games_dir=games_dir or ROOT / "games", static_dir=tmp_path / "no-frontend",
                     google_client_id="test-client", strict_registry=True, **kw)
+
+
+@pytest.fixture(autouse=True)
+def close_engines(monkeypatch):
+    """Every app a test builds gets its own database engine; close them all afterwards so a long run (against
+    PostgreSQL especially) never holds hundreds of connections open."""
+    import app.main as main
+
+    made = []
+    original = main.make_engine
+
+    def tracking(url):
+        engine = original(url)
+        made.append(engine)
+        return engine
+
+    monkeypatch.setattr(main, "make_engine", tracking)
+    yield
+    from app.db import Base
+
+    for engine in made:
+        if engine.dialect.name == "postgresql" and engine.url.host in ("localhost", "127.0.0.1"):
+            Base.metadata.drop_all(engine)  # tests that build their own app would otherwise leave their rows behind
+        engine.dispose()
 
 
 @pytest.fixture()

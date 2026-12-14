@@ -102,7 +102,8 @@ def partner_score(key: str, body: PartnerScoreIn, request: Request, authorizatio
         raise HTTPException(400, "score outside the game's declared range")
     points = to_points(game.score, body.raw)
     with request.app.state.Session() as s:
-        if s.get(User, user_id) is None:
+        player = s.get(User, user_id)
+        if player is None or player.banned_at is not None:
             raise HTTPException(400, "that sign-in token is invalid or has expired")
         existing = s.scalar(select(Score).where(Score.user_id == user_id, Score.game_key == game.key, Score.play_key == day.isoformat()))
         if existing is None:

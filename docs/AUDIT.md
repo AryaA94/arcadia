@@ -3,6 +3,18 @@
 Written 2026-12-14 against commit `6870dfc` (Arcadia) and `271fc4e` (Westerndle). Everything under "What exists" and every
 finding marked **read** comes from reading the code. Findings marked **unverified** are inferences I have not exercised.
 
+## Status (updated 2026-12-14)
+
+| Step | State |
+|---|---|
+| 1. Hardening (H1, H2, H3, H6, M3, M4) | **Done**: security headers, 64 KB body limit, rate limits on sign-in, codes, runs, scores and launches, client address counted from the right of `X-Forwarded-For`, "sign out everywhere", the guest cookie retired at sign-in, ruff and eslint in CI, an e2e runner (`make e2e`) and an e2e CI job. |
+| 2. Roles and safety (H4, H5) | **Done**: roles from `ARCADIA_ADMIN_EMAILS`, suspensions, audit log, blocking, reporting, score invalidation, admin area (`/admin`), account export and deletion. Migration `0002` only adds tables and columns. |
+| 3-8 | Not started. |
+
+Not done from step 1/2 and still open: the one-time launch token exchange (M1), partner-key rotation tooling (M2),
+Westerndle's own security headers and rate limits (M7), backups (M8), scheduled guest cleanup (M9). The `/api/client-ip`
+check (H3) has to be done once on the live site (see `docs/DEPLOY.md`).
+
 ## 1. What exists
 
 | Area | Arcadia (hub) | Westerndle (game) |

@@ -2,6 +2,7 @@ import { Copy, LogOut, Plus } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import { Avatar } from "../components/Avatar";
+import { ReportButton } from "../components/ReportButton";
 import { SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
@@ -39,6 +40,7 @@ function Standings({ id, onLeave }: { id: number; onLeave: () => void }) {
           <button className="btn btn-quiet" aria-label="Copy invite code" onClick={() => { void navigator.clipboard?.writeText(data.code); setCopied(true); }}>
             <Copy size={16} aria-hidden="true" /> {copied ? "Copied" : `Invite code ${data.code}`}
           </button>
+          <ReportButton targetType="league" targetId={id} name={data.name} />
           <button className="btn btn-quiet" aria-label={`Leave ${data.name}`} onClick={async () => { await api(`/api/leagues/${id}/leave`, { method: "POST" }); onLeave(); }}>
             <LogOut size={16} aria-hidden="true" /> Leave
           </button>
@@ -46,13 +48,14 @@ function Standings({ id, onLeave }: { id: number; onLeave: () => void }) {
       </div>
       <ol className="flex flex-col gap-2">
         {data.standings.map((r) => (
-          <li key={r.userId} className={`card relative flex items-center gap-3 overflow-hidden p-3 ${r.isYou ? "!border-white/60" : ""}`}>
+          <li key={r.userId} className={`card relative flex flex-wrap items-center gap-3 overflow-hidden p-3 ${r.isYou ? "!border-white/60" : ""}`}>
             <div className="absolute inset-y-0 left-0 bg-white/[0.06]" style={{ width: `${(r.points / top) * 100}%` }} aria-hidden="true" />
             <span className={`num relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm ${MEDAL[r.rank] ?? "text-dim"}`}>{r.rank}</span>
             <Avatar name={r.name} picture={r.picture} size={36} />
             <span className="relative min-w-0 flex-1 truncate font-medium">{r.name}{r.isYou && <span className="font-normal text-dim"> (you)</span>}</span>
             <span className="relative hidden text-sm text-dim sm:inline">{r.plays} {r.plays === 1 ? "result" : "results"}</span>
             <span className="num relative w-16 text-right text-2xl" data-testid="league-points">{r.points}</span>
+            {!r.isYou && <span className="relative"><ReportButton targetType="user" targetId={r.userId} name={r.name} /></span>}
           </li>
         ))}
       </ol>

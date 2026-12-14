@@ -1,0 +1,218 @@
+"""The administrator area. Every route here checks the caller on the server; hiding a page in the browser is only cosmetic.
+
+Reading is open to any admin. Actions that change other people's accounts or scores need a recent sign-in as well
+(`require_fresh_admin`) and write an audit row in the same transaction.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, select
+
+from .audit import audit
+from .db import AuditLog, LoginSession, Report, Score, User
+from .deps import is_admin, rate_limit, require_admin, require_fresh_admin
+
+router = APIRouter(prefix="/api/admin", dependencies=[Depends(rate_limit("admin", 600))])
+
+
+def page_args(page: int, limit: int) -> tuple[int, int]:
+    return max(1, page), max(1, min(limit, 100))
+
+
+def paged(s, query, count_query, page: int, limit: int, row) -> dict:
+    page, limit = page_args(page, limit)
+    total = s.scalar(count_query) or 0
+    rows = s.execute(query.limit(limit).offset((page - 1) * limit)).all()
+    return {"items": [row(*r) if isinstance(r, tuple) or hasattr(r, "_mapping") else row(r) for r in rows], "total": total, "page": page, "pages": max(1, -(-total // limit))}
+
+
+def name_of(u: User | None) -> str | None:
+    return None if u is None else (u.name or u.email.split("@")[0])
+
+
+@router.get("/overview")
+def overview(request: Request, admin: User = Depends(require_admin)):
+    today = datetime.now(UTC).date()
+    with request.app.state.Session() as s:
+        return {
+            "users": s.scalar(select(func.count(User.id)).where(User.is_guest.is_(False))) or 0,
+            "guests": s.scalar(select(func.count(User.id)).where(User.is_guest.is_(True))) or 0,
+            "suspended": s.scalar(select(func.count(User.id)).where(User.banned_at.is_not(None))) or 0,
+            "scoresLast7Days": s.scalar(select(func.count(Score.id)).where(Score.played_on >= today - timedelta(days=7))) or 0,
+            "invalidatedScores": s.scalar(select(func.count(Score.id)).where(Score.invalidated_at.is_not(None))) or 0,
+            "openReports": s.scalar(select(func.count(Report.id)).where(Report.status == "open")) or 0,
+        }
+
+
+# --- users --------------------------------------------------------------------------------------
+
+
+@router.get("/users")
+def list_users(request: Request, q: str = Query(default="", max_length=60), page: int = 1, limit: int = 25, admin: User = Depends(require_admin)):
+    settings = request.app.state.settings
+    with request.app.state.Session() as s:
+        cond = [User.is_guest.is_(False)]
+        term = (q or "").strip()
+        if term:
+            like = f"%{term.lower().replace('%', '').replace('_', '')}%"
+            cond.append(or_(func.lower(User.name).like(like), func.lower(User.email).like(like)))
+        query = select(User).where(*cond).order_by(User.id.desc())
+        return paged(s, query, select(func.count(User.id)).where(*cond), page, limit, lambda u: {
+            "id": u.id, "name": name_of(u), "email": u.email, "isAdmin": is_admin(u, settings), "suspended": u.banned_at is not None,
+            "banReason": u.ban_reason, "joined": u.created_at.isoformat(), "lastSeen": u.last_login_at.isoformat(),
+        })
+
+
+class BanIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=200)
+
+
+@router.post("/users/{user_id}/ban", dependencies=[Depends(rate_limit("admin-write", 120))])
+def ban(user_id: int, body: BanIn, request: Request, admin: User = Depends(require_fresh_admin)):
+    settings = request.app.state.settings
+    with request.app.state.Session() as s, s.begin():
+        target = s.get(User, user_id)
+        if target is None:
+            raise HTTPException(404, "no such user")
+        if target.id == admin.id or is_admin(target, settings):
+            raise HTTPException(403, "administrators can't be suspended from here")
+        if target.banned_at is None:
+            target.banned_at, target.ban_reason = datetime.now(UTC), body.reason.strip()
+        audit(s, admin, "user.ban", "user", target.id, reason=body.reason.strip())
+        return {"ok": True}
+
+
+@router.post("/users/{user_id}/unban", dependencies=[Depends(rate_limit("admin-write", 120))])
+def unban(user_id: int, request: Request, admin: User = Depends(require_fresh_admin)):
+    with request.app.state.Session() as s, s.begin():
+        target = s.get(User, user_id)
+        if target is None:
+            raise HTTPException(404, "no such user")
+        target.banned_at, target.ban_reason = None, None
+        audit(s, admin, "user.unban", "user", target.id)
+        return {"ok": True}
+
+
+@router.post("/users/{user_id}/sign-out", dependencies=[Depends(rate_limit("admin-write", 120))])
+def sign_out_user(user_id: int, request: Request, admin: User = Depends(require_fresh_admin)):
+    """End every login a player has (for example after they report a stolen device)."""
+    with request.app.state.Session() as s, s.begin():
+        if s.get(User, user_id) is None:
+            raise HTTPException(404, "no such user")
+        n = 0
+        for row in s.scalars(select(LoginSession).where(LoginSession.user_id == user_id)):
+            s.delete(row)
+            n += 1
+        audit(s, admin, "user.sign_out_all", "user", user_id, sessions=n)
+        return {"ok": True, "sessions": n}
+
+
+# --- reports ------------------------------------------------------------------------------------
+
+
+@router.get("/reports")
+def list_reports(request: Request, status: Literal["open", "actioned", "dismissed", "all"] = "open", page: int = 1, limit: int = 25, admin: User = Depends(require_admin)):
+    with request.app.state.Session() as s:
+        cond = [] if status == "all" else [Report.status == status]
+        query = select(Report).where(*cond).order_by(Report.created_at.desc(), Report.id.desc())
+
+        def row(r: Report) -> dict:
+            if r.target_type == "user":
+                t = s.get(User, r.target_id)
+                target = {"name": name_of(t), "suspended": bool(t and t.banned_at)}
+            else:
+                from .db import League
+                lg = s.get(League, r.target_id)
+                target = {"name": lg.name if lg else None}
+            reporter = s.get(User, r.reporter_id) if r.reporter_id else None
+            return {"id": r.id, "targetType": r.target_type, "targetId": r.target_id, "target": target, "reason": r.reason, "note": r.note, "status": r.status,
+                    "reporter": name_of(reporter), "created": r.created_at.isoformat(), "handlerNote": r.handler_note}
+
+        return paged(s, query, select(func.count(Report.id)).where(*cond), page, limit, row)
+
+
+class ResolveIn(BaseModel):
+    status: Literal["actioned", "dismissed"]
+    note: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/reports/{report_id}/resolve", dependencies=[Depends(rate_limit("admin-write", 120))])
+def resolve_report(report_id: int, body: ResolveIn, request: Request, admin: User = Depends(require_admin)):
+    with request.app.state.Session() as s, s.begin():
+        r = s.get(Report, report_id)
+        if r is None:
+            raise HTTPException(404, "no such report")
+        if r.status != "open":
+            raise HTTPException(409, "that report was already handled")
+        r.status, r.handled_by, r.handled_at, r.handler_note = body.status, admin.id, datetime.now(UTC), (body.note or None)
+        audit(s, admin, "report.resolve", "report", r.id, status=body.status)
+        return {"ok": True}
+
+
+# --- scores -------------------------------------------------------------------------------------
+
+
+@router.get("/scores")
+def list_scores(request: Request, userId: int | None = None, game: str | None = None, page: int = 1, limit: int = 25, admin: User = Depends(require_admin)):
+    with request.app.state.Session() as s:
+        cond = []
+        if userId is not None:
+            cond.append(Score.user_id == userId)
+        if game:
+            cond.append(Score.game_key == game[:64])
+        query = select(Score, User).join(User, User.id == Score.user_id).where(*cond).order_by(Score.id.desc())
+        return paged(s, query, select(func.count(Score.id)).where(*cond), page, limit, lambda sc, u: {
+            "id": sc.id, "userId": u.id, "player": name_of(u), "game": sc.game_key, "playedOn": sc.played_on.isoformat(), "raw": sc.raw,
+            "points": sc.points, "verified": sc.verified, "invalidated": sc.invalidated_at is not None, "invalidatedReason": sc.invalidated_reason,
+        })
+
+
+class InvalidateIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=200)
+
+
+@router.post("/scores/{score_id}/invalidate", dependencies=[Depends(rate_limit("admin-write", 120))])
+def invalidate_score(score_id: int, body: InvalidateIn, request: Request, admin: User = Depends(require_fresh_admin)):
+    """Take a score out of every total and leaderboard. The row stays, so that play can't be submitted again."""
+    with request.app.state.Session() as s, s.begin():
+        sc = s.get(Score, score_id)
+        if sc is None:
+            raise HTTPException(404, "no such score")
+        if sc.invalidated_at is None:
+            sc.invalidated_at, sc.invalidated_reason = datetime.now(UTC), body.reason.strip()
+        audit(s, admin, "score.invalidate", "score", sc.id, game=sc.game_key, user=sc.user_id, reason=body.reason.strip())
+        return {"ok": True}
+
+
+@router.post("/scores/{score_id}/restore", dependencies=[Depends(rate_limit("admin-write", 120))])
+def restore_score(score_id: int, request: Request, admin: User = Depends(require_fresh_admin)):
+    with request.app.state.Session() as s, s.begin():
+        sc = s.get(Score, score_id)
+        if sc is None:
+            raise HTTPException(404, "no such score")
+        sc.invalidated_at, sc.invalidated_reason = None, None
+        audit(s, admin, "score.restore", "score", sc.id, game=sc.game_key, user=sc.user_id)
+        return {"ok": True}
+
+
+# --- audit log ----------------------------------------------------------------------------------
+
+
+@router.get("/audit")
+def list_audit(request: Request, action: str | None = None, page: int = 1, limit: int = 50, admin: User = Depends(require_admin)):
+    with request.app.state.Session() as s:
+        cond = [AuditLog.action == action[:48]] if action else []
+        query = select(AuditLog).where(*cond).order_by(AuditLog.id.desc())
+
+        def row(a: AuditLog) -> dict:
+            actor = s.get(User, a.actor_id) if a.actor_id else None
+            return {"id": a.id, "at": a.at.isoformat(), "actor": name_of(actor), "actorId": a.actor_id, "action": a.action,
+                    "targetType": a.target_type, "targetId": a.target_id, "details": a.details}
+
+        return paged(s, query, select(func.count(AuditLog.id)).where(*cond), page, limit, row)
+

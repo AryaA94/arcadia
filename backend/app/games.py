@@ -61,14 +61,14 @@ def _status_for(request: Request, s, user: User | None) -> dict[str, dict]:
         if g.cadence == "daily":
             score = s.scalar(select(Score).where(Score.user_id == user.id, Score.game_key == g.key, Score.played_on == day))
             if score:
-                out[g.key] = {"state": "done", "points": score.points, "verified": score.verified}
+                out[g.key] = {"state": "done", "points": score.points, "verified": score.verified and score.invalidated_at is None}
             elif g.type == "verified" and s.scalar(select(GameSession.id).where(GameSession.user_id == user.id, GameSession.game_key == g.key, GameSession.day == day)):
                 out[g.key] = {"state": "playing"}
             else:
                 out[g.key] = {"state": "new"}
         else:
             best, plays = s.execute(
-                select(func.max(Score.points), func.count()).where(Score.user_id == user.id, Score.game_key == g.key)
+                select(func.max(Score.points), func.count()).where(Score.user_id == user.id, Score.game_key == g.key, Score.invalidated_at.is_(None))
             ).one()
             out[g.key] = {"state": "done" if plays else "new", "best": best, "plays": plays, "verified": g.verified}
     return out

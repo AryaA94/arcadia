@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .db import Friendship, League, LeagueMember, Score, User, new_code
+from .db import Block, Friendship, League, LeagueMember, Score, User, new_code
 from .deps import rate_limit, require_member, today
 
 router = APIRouter(prefix="/api")
@@ -30,13 +30,13 @@ def period_start(period: str, day: date) -> date | None:
 def totals(s, user_ids: Iterable[int], start: date | None, end: date | None = None) -> dict[int, dict]:
     """Per user: total points and number of results, counting each game's best verified score once per day.
 
-    Unverified scores are excluded here, in the query, so no page can show them by accident.
+    Unverified and invalidated scores are excluded here, in the query, so no page can show them by accident.
     """
     ids = list(user_ids)
     if not ids:
         return {}
     q = select(Score.user_id, Score.game_key, Score.played_on, func.max(Score.points).label("best")).where(
-        Score.verified.is_(True), Score.user_id.in_(ids)
+        Score.verified.is_(True), Score.invalidated_at.is_(None), Score.user_id.in_(ids)
     )
     if start is not None:
         q = q.where(Score.played_on >= start)
@@ -192,6 +192,10 @@ def request_friend(body: FriendIn, request: Request, user: User = Depends(requir
             raise HTTPException(404, "no one has that friend code")
         if target.id == user.id:
             raise HTTPException(422, "that's your own code")
+        if s.scalar(select(Block.id).where(
+            ((Block.blocker_id == user.id) & (Block.blocked_id == target.id)) | ((Block.blocker_id == target.id) & (Block.blocked_id == user.id))
+        )):
+            raise HTTPException(404, "no one has that friend code")  # the same answer, so a block can't be detected
         existing = s.scalar(select(Friendship).where(
             ((Friendship.requester_id == user.id) & (Friendship.addressee_id == target.id))
             | ((Friendship.requester_id == target.id) & (Friendship.addressee_id == user.id))

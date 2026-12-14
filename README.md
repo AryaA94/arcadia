@@ -9,6 +9,9 @@ Games are folders: add one and it appears. Three kinds:
 - **Sandboxed**: a browser game in `<iframe sandbox="allow-scripts">` that reports a score through a tiny SDK.
   Its scores are always **unverified** and never count in leagues, friend totals or any verified total.
 
+Players can block and report each other. Administrators (set with `ARCADIA_ADMIN_EMAILS`) review reports, suspend accounts and
+invalidate scores in `/admin`; every action is audit-logged. Anyone can download or delete their own data from Profile.
+
 Every score is converted to 0-100 using the game's own rule in its manifest, and both numbers are stored.
 
 Python (FastAPI, SQLAlchemy, PostgreSQL) for the backend, TypeScript (React, Tailwind) for the frontend.

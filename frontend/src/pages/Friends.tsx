@@ -1,7 +1,8 @@
-import { Check, Copy, X } from "lucide-react";
+import { Ban, Check, Copy, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import { Avatar } from "../components/Avatar";
+import { ReportButton } from "../components/ReportButton";
 import { SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
@@ -13,6 +14,7 @@ export function Friends() {
   const { user } = useAuth();
   const member = user !== null && !user.isGuest;
   const { data, reload, error } = useFetch(member ? () => api<FriendsData>("/api/friends") : null, [user?.id]);
+  const blocked = useFetch(member ? () => api<{ userId: number; name: string }[]>("/api/blocks") : null, [user?.id]);
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -83,15 +85,31 @@ export function Friends() {
         {data && data.friends.length === 0 && <p className="text-dim">No friends yet. Trade codes to see how they're doing today.</p>}
         <ul className="flex flex-col gap-2">
           {data?.friends.map((p) => (
-            <li key={p.friendshipId} className="card flex items-center gap-3 p-3">
+            <li key={p.friendshipId} className="card flex flex-wrap items-center gap-3 p-3">
               <Avatar name={p.name} size={36} /><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
               <span className="text-sm text-dim">{p.todayPlays ?? 0} played</span>
               <span className="num w-14 text-right text-2xl">{p.todayPoints ?? 0}</span>
               <button className="btn btn-quiet" aria-label={`Remove ${p.name}`} onClick={() => act(() => api(`/api/friends/${p.friendshipId}`, { method: "DELETE" }))}><X size={16} aria-hidden="true" /></button>
+              <button className="btn btn-quiet" aria-label={`Block ${p.name}`} onClick={() => act(async () => { await api("/api/blocks", { method: "POST", body: { userId: p.userId } }); await blocked.reload(); })}><Ban size={16} aria-hidden="true" /></button>
+              <ReportButton targetType="user" targetId={p.userId} name={p.name} />
             </li>
           ))}
         </ul>
       </section>
+
+      {blocked.data && blocked.data.length > 0 && (
+        <section aria-label="Blocked people">
+          <h2 className="label mb-2">Blocked</h2>
+          <ul className="flex flex-col gap-2">
+            {blocked.data.map((b) => (
+              <li key={b.userId} className="card flex items-center gap-3 p-3 text-dim">
+                <span className="flex-1 truncate font-medium">{b.name}</span>
+                <button className="btn btn-quiet" aria-label={`Unblock ${b.name}`} onClick={async () => { await api(`/api/blocks/${b.userId}`, { method: "DELETE" }); await blocked.reload(); }}>Unblock</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {data && data.outgoing.length > 0 && (
         <section aria-label="Sent requests">

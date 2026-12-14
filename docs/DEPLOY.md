@@ -81,6 +81,19 @@ Add `--apply` only after the dry run's report looks right.
   Limits are kept in memory, so they are per server process, which is right for one free instance.
 - "Sign out everywhere" (Profile) ends every login for the account.
 
+### Administrators
+
+Set `ARCADIA_ADMIN_EMAILS` in Render's environment to the Google email(s) that should be administrators, separated by
+commas (for example `you@gmail.com`). After you sign in with that Google account, **Profile** shows an **Admin** button.
+This list is the only way to become an administrator; no page or request can grant it, and taking an email off the
+list removes access at once. Guests are never administrators.
+
+The admin area (`/admin`) has Reports, Users, Scores and an Audit log. Reading is open to any admin. Suspending a
+player, restoring one, signing a player out and invalidating a score also need a sign-in from the last 30 minutes
+(`ARCADIA_ADMIN_REAUTH_MINUTES`); if yours is older, the page asks you to sign in again. Every such action is written to
+the audit log with who did it. Suspended players are locked out immediately but can still download their data or delete
+their account.
+
 ### Check the rate-limit address once after deploying
 
 Limits count callers by their address, read from the proxy's `X-Forwarded-For` header. A visitor can write that header,

@@ -51,3 +51,24 @@ def test_upgrade_is_repeatable_and_downgrade_to_nothing_works(url):
     eng = create_engine(url)
     assert set(inspect(eng).get_table_names()) <= {"alembic_version"}
     eng.dispose()
+
+
+def test_upgrading_keeps_existing_players_and_scores(url):
+    """The roles/safety migration only adds: players and scores that exist beforehand come through unchanged."""
+    from sqlalchemy import text
+
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0001")
+    eng = create_engine(url)
+    with eng.begin() as c:
+        c.execute(text("INSERT INTO users (id, google_sub, email, name, is_guest, friend_code, created_at, last_login_at) "
+                       "VALUES (1, 'sub-1', 'a@example.com', 'Ann', false, 'ABC234', '2026-01-01', '2026-01-01')"))
+        c.execute(text("INSERT INTO scores (id, user_id, game_key, play_key, played_on, raw, points, verified, details, created_at) "
+                       "VALUES (1, 1, 'westerndle', '2026-01-01', '2026-01-01', 6, 86, true, '{}', '2026-01-01')"))
+    command.upgrade(cfg, "head")
+    with eng.connect() as c:
+        user = c.execute(text("SELECT name, role, banned_at FROM users WHERE id = 1")).one()
+        score = c.execute(text("SELECT points, invalidated_at FROM scores WHERE id = 1")).one()
+    assert tuple(user) == ("Ann", "player", None)
+    assert tuple(score) == (86, None)
+    eng.dispose()

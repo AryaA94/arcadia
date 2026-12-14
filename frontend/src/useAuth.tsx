@@ -8,6 +8,7 @@ export interface User {
   isGuest: boolean;
   picture: string | null;
   friendCode: string;
+  isAdmin: boolean;
 }
 interface AuthConfig {
   googleClientId: string | null;
@@ -15,6 +16,8 @@ interface AuthConfig {
 }
 interface AuthState {
   user: User | null;
+  /** The server has suspended this browser's account. */
+  suspended: boolean;
   ready: boolean;
   config: AuthConfig;
   signInWithGoogle: (credential: string) => Promise<void>;
@@ -22,19 +25,25 @@ interface AuthState {
   /** Start playing with no account. The server makes a temporary guest that becomes the account on sign-in. */
   signInAsGuest: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** End every login this account has, on every device. */
+  signOutEverywhere: () => Promise<void>;
+  /** Forget the signed-in user locally (after the account was deleted). */
+  clearUser: () => void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [suspended, setSuspended] = useState(false);
   const [ready, setReady] = useState(false);
   const [config, setConfig] = useState<AuthConfig>({ googleClientId: null, devLogin: false });
 
   useEffect(() => {
-    Promise.all([api<{ user: User | null }>("/api/me"), api<AuthConfig>("/api/auth/config")])
+    Promise.all([api<{ user: User | null; suspended?: boolean }>("/api/me"), api<AuthConfig>("/api/auth/config")])
       .then(([me, cfg]) => {
         setUser(me.user);
+        setSuspended(!!me.suspended);
         setConfig(cfg);
       })
       .catch(() => undefined)
@@ -55,7 +64,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, ready, config, signInWithGoogle, devSignIn, signInAsGuest, signOut }), [user, ready, config, signInWithGoogle, devSignIn, signInAsGuest, signOut]);
+  const signOutEverywhere = useCallback(async () => {
+    await api("/api/auth/logout-all", { method: "POST" });
+    setUser(null);
+  }, []);
+  const clearUser = useCallback(() => setUser(null), []);
+
+  const value = useMemo(
+    () => ({ user, suspended, ready, config, signInWithGoogle, devSignIn, signInAsGuest, signOut, signOutEverywhere, clearUser }),
+    [user, suspended, ready, config, signInWithGoogle, devSignIn, signInAsGuest, signOut, signOutEverywhere, clearUser],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

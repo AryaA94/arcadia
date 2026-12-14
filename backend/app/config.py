@@ -66,6 +66,12 @@ class Settings:
     proxy_hops: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_PROXY_HOPS", "1")))
     rate_limits: bool = field(default_factory=lambda: os.environ.get("ARCADIA_RATE_LIMITS", "on") != "off")
     max_body_bytes: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_MAX_BODY_BYTES", str(64 * 1024))))
+    # Google emails of the platform administrators (comma separated). The only way anyone becomes an admin.
+    admin_emails: frozenset[str] = field(default_factory=lambda: frozenset(
+        e.strip().lower() for e in os.environ.get("ARCADIA_ADMIN_EMAILS", "").split(",") if e.strip()
+    ))
+    # Sensitive admin actions (bans, invalidating scores) need a sign-in this recent.
+    admin_reauth_minutes: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_ADMIN_REAUTH_MINUTES", "30")))
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):
