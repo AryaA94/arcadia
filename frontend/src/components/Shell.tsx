@@ -21,10 +21,11 @@ function Wordmark() {
   return (
     <Link to="/" className="flex items-center gap-2.5 no-underline" aria-label="Arcadia home">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-        <rect width="30" height="30" rx="6" fill="#f4f4f5" />
-        <path d="M4 17 L9 17 L11 9 L15 22 L18 12 L20 16 L26 16" fill="none" stroke="#0d0d0f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <defs><linearGradient id="aw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#69e2ff" /><stop offset="1" stopColor="#c58bff" /></linearGradient></defs>
+        <rect width="30" height="30" rx="9" fill="url(#aw)" />
+        <path d="M4 17 L9 17 L11 9 L15 22 L18 12 L20 16 L26 16" fill="none" stroke="#0f1220" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-lg font-bold tracking-tight">Arcadia</span>
+      <span className="bg-gradient-to-r from-[#69e2ff] to-[#c58bff] bg-clip-text text-xl font-extrabold tracking-tight text-transparent">Arcadia</span>
     </Link>
   );
 }
@@ -74,14 +75,14 @@ export function Shell() {
   return (
     <div className="flex min-h-screen">
       {/* Desktop: side navigation */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface p-5 md:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-bg/40 p-5 backdrop-blur md:flex">
         <Wordmark />
         <nav aria-label="Main" className="mt-8 flex flex-col gap-1">
           {TABS.map((t) => {
             const on = isOn(pathname, t);
             return (
               <Link key={t.to} to={t.to} aria-current={on ? "page" : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded-md px-3 font-medium no-underline transition-colors ${on ? "bg-white/10 text-ink" : "text-dim hover:bg-raised hover:text-ink"}`}>
+                className={`flex min-h-11 items-center gap-3 rounded-full px-4 font-medium no-underline transition-colors ${on ? "bg-white/12 text-ink" : "text-dim hover:bg-raised hover:text-ink"}`}>
                 <t.Icon size={19} aria-hidden="true" className={on ? "text-ink" : ""} />
                 {t.label}
               </Link>
@@ -92,7 +93,7 @@ export function Shell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar: search and account on desktop; logo and account on phones */}
-        <header className="sticky top-0 z-40 flex items-center gap-4 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-40 flex items-center gap-4 border-b border-line bg-bg/60 px-4 py-3 backdrop-blur md:px-8">
           <div className="md:hidden"><Wordmark /></div>
           {searchable && <SearchBox className="hidden w-full max-w-md md:block" />}
           <div className="ml-auto flex items-center gap-1"><NotificationBell /><Account /></div>

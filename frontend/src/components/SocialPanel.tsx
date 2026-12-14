@@ -27,7 +27,7 @@ export function SocialPanel() {
 
       {data && data.incoming.length > 0 && (
         <Link to="/friends" className="flex items-center gap-3 rounded-lg bg-raised p-3 no-underline hover:bg-line">
-          <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent text-xs font-bold">{data.incoming.length}</span>
+          <span className="inline-flex size-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-[#06222a]">{data.incoming.length}</span>
           <span className="text-sm font-medium">Friend {data.incoming.length === 1 ? "request" : "requests"}</span>
         </Link>
       )}
