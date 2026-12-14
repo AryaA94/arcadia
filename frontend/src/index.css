@@ -75,3 +75,54 @@
   .tile-wrong { background: var(--color-raised); border-color: var(--color-line); color: var(--color-dim); }
   .tile-unknown { background: transparent; border-style: dashed; border-color: var(--color-line-strong); color: var(--color-dim); }
 }
+
+/* ---- Game motion: each game's own animation (components/GameMotion.tsx) ---------------------------------------- */
+.gm { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; container-type: inline-size; transition: opacity 0.25s; }
+.gm *, .gm *::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) {
+  .gm { display: block; }
+  .group:hover .gm, .group:focus-visible .gm, .gm[data-mode="launch"] { opacity: 1; }
+  .group:hover .gm *, .group:focus-visible .gm *, .gm[data-mode="launch"] *, .gm[data-mode="launch"] *::before { animation-play-state: running; }
+  /* On the play page the motion stays in a panel on the right, so the title and text keep their contrast */
+  .gm[data-mode="launch"] { left: auto; width: min(42%, 240px); animation: gm-fade 3.6s ease-out forwards; -webkit-mask-image: linear-gradient(to right, transparent, #000 30%); mask-image: linear-gradient(to right, transparent, #000 30%); }
+}
+@keyframes gm-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Westerndle: seven guess tiles flip over, one after another, and fill in */
+.gm-row { position: absolute; left: 8%; right: 8%; bottom: 27%; display: flex; gap: 3%; }
+.gm-tile { flex: 1; aspect-ratio: 1; border: 1.5px solid color-mix(in srgb, var(--gm) 70%, transparent); border-radius: 3px; animation: gm-flip 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * 110ms); }
+@keyframes gm-flip {
+  0%   { transform: perspective(220px) rotateX(0); background: transparent; }
+  12%  { transform: perspective(220px) rotateX(90deg); background: transparent; }
+  24%  { transform: perspective(220px) rotateX(0); background: var(--gm); }
+  76%  { transform: perspective(220px) rotateX(0); background: var(--gm); }
+  90%  { transform: perspective(220px) rotateX(90deg); background: var(--gm); }
+  100% { transform: perspective(220px) rotateX(0); background: transparent; }
+}
+
+/* Number Hunt: three digit wheels roll and settle on a number */
+.gm-wheels { position: absolute; left: 0; right: 0; top: 36%; display: flex; justify-content: center; gap: 0.12em; font-size: 24cqw; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.gm-wheel { display: block; width: 0.66em; height: 1.1em; overflow: hidden; border-radius: 0.12em; background: rgb(0 0 0 / 0.35); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gm) 45%, transparent); }
+.gm-strip { display: block; color: var(--gm); text-shadow: 0 0 0.5em color-mix(in srgb, var(--gm) 60%, transparent); animation: gm-roll calc(1.4s + var(--i) * 0.4s) cubic-bezier(0.2, 0.8, 0.2, 1) infinite alternate; }
+.gm-strip b { display: block; height: 1.1em; text-align: center; font-weight: 700; }
+.gm-strip b::before { content: attr(data-d); }
+@keyframes gm-roll { 0%, 12% { transform: translateY(0); } 88%, 100% { transform: translateY(-90.909%); } }
+
+/* Signal Lock: rings pulse out, a sweep turns, and the reticle snaps onto a moving blip */
+.gm-ring, .gm-sweep { position: absolute; left: 50%; top: 44%; width: 84%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; }
+.gm-ring { border: 1px solid color-mix(in srgb, var(--gm) 75%, transparent); animation: gm-ring 2.4s ease-out infinite; animation-delay: calc(var(--i) * 0.8s); }
+@keyframes gm-ring { 0% { transform: scale(0.12); opacity: 0.95; } 100% { transform: scale(1); opacity: 0; } }
+.gm-sweep { background: conic-gradient(from 0deg, transparent 0 290deg, color-mix(in srgb, var(--gm) 55%, transparent) 360deg); animation: gm-turn 2s linear infinite; }
+@keyframes gm-turn { to { transform: rotate(360deg); } }
+.gm-lock { position: absolute; left: 62%; top: 34%; width: 24%; aspect-ratio: 1; translate: -50% -50%; border: 1.5px solid var(--gm); border-radius: 50%;
+  background: radial-gradient(circle, var(--gm) 0 9%, transparent 11%), linear-gradient(var(--gm), var(--gm)) center / 1.5px 100% no-repeat, linear-gradient(var(--gm), var(--gm)) center / 100% 1.5px no-repeat;
+  animation: gm-lock 1.8s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+@keyframes gm-lock { 0% { transform: scale(2.2) rotate(40deg); opacity: 0; } 30% { opacity: 1; } 55%, 85% { transform: scale(1) rotate(0); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0; } }
+
+/* Noise Floor: the ROV sinks on its cable and pings the depths */
+.gm-dive { position: absolute; left: 50%; top: 40%; width: 0; animation: gm-descend 2.8s ease-in-out infinite alternate; }
+.gm-cable { position: absolute; left: -0.75px; bottom: 0; width: 1.5px; height: 90cqw; background: repeating-linear-gradient(to bottom, var(--gm) 0 6px, transparent 6px 11px); opacity: 0.8; }
+.gm-rov { position: absolute; left: -9cqw; top: 0; width: 18cqw; height: 9cqw; border-radius: 3cqw; background: color-mix(in srgb, var(--gm) 25%, #0d0d0f); box-shadow: inset 0 0 0 1.5px var(--gm), 0 0 4cqw color-mix(in srgb, var(--gm) 55%, transparent); }
+.gm-rov::after { content: ""; position: absolute; left: 50%; bottom: -1.5cqw; width: 3cqw; height: 3cqw; translate: -50% 0; border-radius: 50%; background: var(--gm); box-shadow: 0 0 3cqw 1cqw var(--gm); }
+@keyframes gm-descend { from { transform: translateY(-14cqw); } to { transform: translateY(14cqw); } }
+.gm-ping { position: absolute; left: 50%; top: 58%; width: 80%; aspect-ratio: 2 / 1; translate: -50% -50%; border: 1px solid color-mix(in srgb, var(--gm) 70%, transparent); border-radius: 50%; animation: gm-ring 2.8s ease-out infinite; animation-delay: calc(var(--i) * 0.9s); }

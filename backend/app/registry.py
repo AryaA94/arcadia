@@ -33,6 +33,9 @@ DEFAULT_GENRES = {"puzzle": "Puzzle", "trivia": "Trivia", "arcade": "Arcade", "a
 IMAGE_EXTENSIONS = COVER_EXTENSIONS
 # Leaderboard metrics a manifest may ask for (computed in leaderboards.py from stored results).
 BOARD_METRICS = ("best", "total", "average", "plays", "win_rate", "streak", "best_streak", "avg_guesses")
+# Card and launch animations a manifest may pick (drawn by frontend/src/components/GameMotion.tsx).
+MOTIONS = ("tiles", "digits", "radar", "sonar")
+HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 BOARD_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,23}$")
 DEFAULT_BOARDS = (
     {"id": "best", "label": "Best score", "metric": "best", "minPlays": 1},
@@ -69,6 +72,7 @@ class GameDef:
     banner: str | None = None  # wide artwork for the store's carousel
     screenshots: tuple[str, ...] = ()
     featured: bool = False  # the author's wish; an admin can override it at runtime
+    theme: dict | None = field(default=None, compare=False)  # {"accent": "#rrggbb", "motion": one of MOTIONS}: colour and animation on the game's card and play page
     boards: tuple[dict, ...] = DEFAULT_BOARDS  # the leaderboards this game offers
     achievements: tuple[dict, ...] = ()  # what players can earn here (verified games only)
     module: types.ModuleType | None = field(default=None, compare=False, repr=False)
@@ -119,6 +123,7 @@ class GameDef:
             "cover": f"/api/game-files/{self.key}/{self.cover}",
             "score": {k: v for k, v in self.score.items() if k in ("mode", "min", "max", "higherIsBetter", "label", "steps")},
             "entry": f"/api/game-files/{self.key}/index.html" if self.type == "sandboxed" else None,
+            "theme": self.theme,
         }
 
 
@@ -235,6 +240,12 @@ def _read_store_fields(m: dict, folder: Path, genres: dict[str, str]) -> dict:
     except (TypeError, ValueError):
         raise RegistryError("releaseDate must be a date like 2026-12-31") from None
     out["banner"] = _image(folder, m["banner"], "banner") if m.get("banner") is not None else None
+    theme = m.get("theme")
+    if theme is not None:
+        if not isinstance(theme, dict) or set(theme) - {"accent", "motion"} or not isinstance(theme.get("accent"), str) or not HEX_COLOR_RE.match(theme["accent"]) or theme.get("motion") not in MOTIONS:
+            raise RegistryError(f'theme must look like {{"accent": "#69e2ff", "motion": one of {", ".join(MOTIONS)}}}')
+        theme = {"accent": theme["accent"].lower(), "motion": theme["motion"]}
+    out["theme"] = theme
     shots = m.get("screenshots", [])
     if not isinstance(shots, list) or len(shots) > 8:
         raise RegistryError("screenshots must be a list of up to 8 image files")

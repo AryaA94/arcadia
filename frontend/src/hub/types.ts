@@ -13,6 +13,11 @@ export type GameStatus =
   | { state: "new" | "playing" }
   | { state: "done"; points?: number; best?: number | null; plays?: number; verified: boolean };
 
+export interface GameTheme {
+  accent: string;
+  motion: "tiles" | "digits" | "radar" | "sonar";
+}
+
 export interface Game {
   key: string;
   name: string;
@@ -24,6 +29,8 @@ export interface Game {
   entry: string | null;
   score: ScoreRule;
   status: GameStatus | null;
+  /** The game's colour and the animation it plays on its card and play page, from its manifest. */
+  theme?: GameTheme | null;
 }
 
 export interface VerifiedGameProps<View = any, Info = any> {

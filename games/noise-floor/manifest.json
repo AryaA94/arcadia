@@ -3,6 +3,7 @@
   "name": "Noise Floor",
   "tagline": "Pilot an ROV down its cable. Rarer, more exact electronics answers go deeper. A new daily dive every day.",
   "type": "sandboxed",
+  "theme": {"accent": "#69e2ff", "motion": "sonar"},
   "cadence": "daily",
   "cover": "cover.svg",
   "minSeconds": 20,

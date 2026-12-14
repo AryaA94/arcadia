@@ -352,6 +352,11 @@ def game_dir(tmp_path, **patch):
     ({"description": "x" * 3001}, "description"),
     ({"featured": "yes"}, "featured must be"),
     ({"version": ""}, "version"),
+    ({"theme": {"accent": "red", "motion": "radar"}}, "theme must"),
+    ({"theme": {"accent": "#ff0000", "motion": "confetti"}}, "theme must"),
+    ({"theme": {"accent": "#ff0000"}}, "theme must"),
+    ({"theme": {"accent": "#ff0000", "motion": "radar", "css": "x"}}, "theme must"),
+    ({"theme": "radar"}, "theme must"),
 ])
 def test_store_fields_are_checked(tmp_path, patch, message):
     with pytest.raises(RegistryError, match=message):
@@ -384,3 +389,12 @@ def test_a_bad_collection_file_is_an_error_and_unknown_games_in_it_are_skipped(t
     (d / "collections.json").write_text("{not json")
     with pytest.raises(RegistryError, match="not valid JSON"):
         load_registry(d, strict=True)
+
+
+def test_each_games_theme_reaches_the_lists_and_the_store(client):
+    games = {g["key"]: g for g in client.get("/api/games").json()["games"]}
+    assert games["westerndle"]["theme"] == {"accent": "#d9a441", "motion": "tiles"}
+    assert games["dummy-arcade"]["theme"]["motion"] == "radar"
+    cards = {g["key"]: g for g in client.get("/api/catalog").json()["items"]}
+    assert cards["noise-floor"]["theme"] == {"accent": "#69e2ff", "motion": "sonar"}
+    assert client.get("/api/games/dummy-verified/detail").json()["theme"]["motion"] == "digits"

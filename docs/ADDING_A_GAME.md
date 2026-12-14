@@ -50,6 +50,17 @@ Names, art and text live in the repository, so they are versioned and survive re
 deploy). The admin area (`/admin`, Games) only switches runtime state: hide a game from players, or pin it to the carousel. A bad manifest doesn't take the hub down: that game is skipped, and `/api/health`
 lists the reason under `gameErrors` in dev.
 
+### Theme (optional)
+
+```json
+"theme": {"accent": "#69e2ff", "motion": "sonar"}
+```
+
+`accent` is the game's colour as `#rrggbb`. `motion` is the animation its card plays on hover and its play page plays once on
+opening: `tiles` (guess tiles flip), `digits` (number wheels roll), `radar` (a target lock-on) or `sonar` (a dive and ping).
+Games without a theme simply don't animate. Nothing animates for visitors whose device asks for reduced motion.
+A game that leaves the hub (`external`) opens in a new tab.
+
 ### Leaderboards (optional)
 
 Every game gets two boards by default: best score and average score. A verified or partner game can declare its own, up to six:

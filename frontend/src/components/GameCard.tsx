@@ -1,6 +1,8 @@
 import { CircleHelp, ShieldCheck } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import type { Game } from "@hub/types";
+import { GameMotion } from "./GameMotion";
 
 export function VerifiedBadge({ verified }: { verified: boolean }) {
   return verified ? (
@@ -27,8 +29,10 @@ export function GameCard({ game, to }: { game: Game; to?: string }) {
   const st = statusOf(game);
   return (
     <Link to={to ?? `/play/${game.key}`} className="group block no-underline" aria-label={to ? game.name : `${st.action} ${game.name}`}>
-      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface ring-1 ring-white/10 transition duration-200 group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-white/70">
+      <div style={game.theme ? ({ "--gm": game.theme.accent } as CSSProperties) : undefined}
+        className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface ring-1 ring-white/10 transition duration-200 group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-[color:var(--gm,rgb(255_255_255/0.7))] group-active:translate-y-0 group-active:scale-[0.985]">
         <img src={game.cover} alt="" className="size-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
+        <GameMotion theme={game.theme} />
         <div className="absolute left-2.5 top-2.5"><VerifiedBadge verified={game.verified} /></div>
         <div className="absolute inset-x-0 bottom-0 flex items-end bg-gradient-to-t from-black/90 to-transparent p-3 pt-10">
           <span className={`rounded px-2 py-0.5 text-xs font-semibold ${st.done ? "bg-ok/20 text-ok" : "bg-white/15 text-white"}`}>{st.text}</span>

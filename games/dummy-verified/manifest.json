@@ -3,6 +3,7 @@
   "name": "Number Hunt",
   "tagline": "Find the secret number from 1 to 100 in seven guesses. A test game scored by the server.",
   "type": "verified",
+  "theme": {"accent": "#4cc9bd", "motion": "digits"},
   "cadence": "daily",
   "cover": "cover.svg",
   "score": {

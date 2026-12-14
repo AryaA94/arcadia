@@ -4,6 +4,7 @@
   "tagline": "Guess the Western University building in seven tries.",
   "type": "external",
   "url": "https://westerndle.onrender.com",
+  "theme": {"accent": "#d9a441", "motion": "tiles"},
   "cadence": "daily",
   "cover": "cover.svg",
   "score": {

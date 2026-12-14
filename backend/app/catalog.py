@@ -68,7 +68,7 @@ def _card(request: Request, g: GameDef, stats: dict, favorites: set[str], status
     st = _stat(stats, g.key)
     meta = g.meta()
     return {
-        **{k: meta[k] for k in ("key", "name", "tagline", "type", "cadence", "verified", "cover", "score", "entry", "genres", "tags", "features", "banner", "releaseDate", "external")},
+        **{k: meta[k] for k in ("key", "name", "tagline", "type", "cadence", "verified", "cover", "score", "entry", "genres", "tags", "features", "banner", "releaseDate", "external", "theme")},
         "featured": is_featured(request, g),
         "stats": {"plays": st["plays"], "players": st["players"]},
         "isFavorite": g.key in favorites,

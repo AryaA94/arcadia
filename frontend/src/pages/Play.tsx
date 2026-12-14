@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
+import { GameMotion } from "../components/GameMotion";
 import { SandboxFrame } from "../components/SandboxFrame";
 import { VerifiedBadge } from "../components/GameCard";
 import { ExternalLauncher } from "../components/ExternalLauncher";
@@ -34,9 +35,11 @@ export function Play() {
       <Link to={back.to} className="inline-flex min-h-10 w-fit items-center gap-2 text-sm text-dim no-underline hover:text-ink">
         <ArrowLeft size={16} aria-hidden="true" /> {back.label}
       </Link>
-      <header className="flex items-center gap-4">
-        <img src={game.cover} alt="" className="aspect-[2/3] w-16 rounded-lg object-cover ring-1 ring-white/15 sm:w-20" />
-        <div className="min-w-0">
+      <header className="relative flex items-center gap-4 overflow-hidden rounded-xl p-3"
+        style={game.theme ? ({ "--gm": game.theme.accent, background: `radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${game.theme.accent} 16%, transparent), transparent 60%)` } as CSSProperties) : undefined}>
+        <GameMotion key={game.key} theme={game.theme} mode="launch" />
+        <img src={game.cover} alt="" className="relative aspect-[2/3] w-16 rounded-lg object-cover ring-1 ring-white/15 sm:w-20" />
+        <div className="relative min-w-0">
           <h1 className="page-title">{game.name}</h1>
           <p className="mt-1 text-dim">{game.tagline}</p>
           <div className="mt-2"><VerifiedBadge verified={game.verified} /></div>

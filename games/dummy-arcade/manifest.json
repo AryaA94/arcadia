@@ -3,6 +3,7 @@
   "name": "Signal Lock",
   "tagline": "Tap the target as it moves for ten seconds. A test game that runs in the browser, so its scores are unverified.",
   "type": "sandboxed",
+  "theme": {"accent": "#e5484d", "motion": "radar"},
   "cadence": "anytime",
   "cover": "cover.svg",
   "minSeconds": 9,

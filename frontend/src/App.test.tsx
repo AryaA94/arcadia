@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,20 +50,51 @@ describe("hub shell", () => {
 });
 
 describe("partner games", () => {
-  it("open on their own site, signed in through the hub, and show today's result", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
+  function launchMock(reply: () => Response) {
     mockApi(me);
     const base = fetch as unknown as (url: string, init?: { method?: string }) => Promise<Response>;
-    const fetchMock = vi.fn(async (url: string, init?: { method?: string }) =>
-      url === "/api/games/partner/launch" ? ({ ok: true, status: 200, json: async () => ({ url: "https://partner.example/?arcadia=tok" }) } as Response) : base(url, init));
+    const fetchMock = vi.fn(async (url: string, init?: { method?: string }) => (url === "/api/games/partner/launch" ? reply() : base(url, init)));
     vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+  const fakeTab = () => ({ opener: "hub", location: { href: "" }, close: vi.fn(), document: { title: "", body: { style: { cssText: "" }, textContent: "" } } });
+  const ok = () => ({ ok: true, status: 200, json: async () => ({ url: "https://partner.example/?arcadia=tok" }) }) as Response;
+
+  it("open in a new tab, signed in through the hub, and show today's result", async () => {
+    const tab = fakeTab();
+    const open = vi.fn(() => tab);
+    vi.stubGlobal("open", open);
+    const fetchMock = launchMock(ok);
     renderAt("/play/partner");
     expect(await screen.findByTestId("external-status")).toHaveTextContent("86 points");
     expect(screen.queryByRole("application")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Open Partner Game/ }));
-    expect(assign).toHaveBeenCalledWith("https://partner.example/?arcadia=tok");
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    await waitFor(() => expect(tab.location.href).toBe("https://partner.example/?arcadia=tok"));
+    expect(tab.opener).toBeNull(); // the game's site gets no handle back to the hub
+    expect(tab.close).not.toHaveBeenCalled();
     expect(fetchMock.mock.calls.some(([u, i]) => u === "/api/games/partner/launch" && i?.method === "POST")).toBe(true);
+  });
+
+  it("offers a plain link when the browser blocks the new tab", async () => {
+    vi.stubGlobal("open", vi.fn(() => null));
+    launchMock(ok);
+    renderAt("/play/partner");
+    await userEvent.click(await screen.findByRole("button", { name: /Open Partner Game/ }));
+    const link = await screen.findByRole("link", { name: "Open Partner Game" });
+    expect(link).toHaveAttribute("href", "https://partner.example/?arcadia=tok");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
+  });
+
+  it("closes the empty tab and says why when the launch fails", async () => {
+    const tab = fakeTab();
+    vi.stubGlobal("open", vi.fn(() => tab));
+    launchMock(() => ({ ok: false, status: 404, statusText: "x", json: async () => ({ detail: "no such game" }) }) as Response);
+    renderAt("/play/partner");
+    await userEvent.click(await screen.findByRole("button", { name: /Open Partner Game/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("no such game");
+    expect(tab.close).toHaveBeenCalled();
   });
 });
 

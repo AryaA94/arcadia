@@ -59,14 +59,18 @@ const hunt = Number(await pa.getByTestId("result-points").innerText());
 assert.ok(hunt > 0, "won Number Hunt");
 await pa.screenshot({ path: `${shots}/02-number-hunt-done-mobile.png`, fullPage: true });
 
-// 4. Westerndle is a partner game: the hub opens its own site with a signed token attached
+// 4. Westerndle is a partner game: the hub opens its own site, in a new tab, with a signed token attached
 let westerndleUrl = null;
-await pa.route("https://westerndle.onrender.com/**", (r) => { westerndleUrl = r.request().url(); r.fulfill({ contentType: "text/html", body: "<html><body>stand-in Westerndle</body></html>" }); });
+await a.ctx.route("https://westerndle.onrender.com/**", (r) => { westerndleUrl = r.request().url(); r.fulfill({ contentType: "text/html", body: "<html><body>stand-in Westerndle</body></html>" }); });
 await pa.goto(`${base}/play/westerndle`);
 await pa.screenshot({ path: `${shots}/03-westerndle-mobile.png`, fullPage: true });
-await pa.getByRole("button", { name: /Westerndle/ }).click();
-await pa.getByText("stand-in Westerndle").waitFor();
+const [gameTab] = await Promise.all([a.ctx.waitForEvent("page"), pa.getByRole("button", { name: /Westerndle/ }).click()]);
+await gameTab.getByText("stand-in Westerndle").waitFor();
 assert.ok(westerndleUrl && new URL(westerndleUrl).searchParams.get("arcadia"), "opened Westerndle with a token");
+assert.ok(new URL(westerndleUrl).searchParams.get("arcadia_code"), "and with the one-time code for the partner API");
+assert.equal(await gameTab.evaluate(() => window.opener), null, "the game's tab has no handle back to the hub");
+assert.match(pa.url(), /\/play\/westerndle$/, "the hub stays where it was");
+await gameTab.close();
 
 // 5. Sandboxed arcade game through the SDK, in the real sandboxed iframe
 await pa.goto(`${base}/play/dummy-arcade`);
