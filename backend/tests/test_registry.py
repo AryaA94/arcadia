@@ -88,8 +88,8 @@ def test_sandboxed_files_carry_a_sandbox_csp(client):
 def test_capabilities_widen_only_that_games_csp(client):
     plain = client.get("/api/game-files/dummy-arcade/index.html").headers["content-security-policy"]
     nf = client.get("/api/game-files/noise-floor/index.html").headers["content-security-policy"]
-    assert "wasm-unsafe-eval" not in plain and "fonts.googleapis.com" not in plain
-    assert "'wasm-unsafe-eval'" in nf and "https://fonts.googleapis.com" in nf and "https://fonts.gstatic.com" in nf
+    assert "unsafe-eval" not in plain and "wasm-unsafe-eval" not in plain and "fonts.googleapis.com" not in plain
+    assert "'wasm-unsafe-eval'" in nf and "'unsafe-eval'" in nf and "connect-src 'none'" in nf and "https://fonts.googleapis.com" in nf and "https://fonts.gstatic.com" in nf
     for csp in (plain, nf):  # whatever a game may do, it still can't talk to the network
         assert "connect-src 'none'" in csp and csp.startswith("sandbox allow-scripts")
 

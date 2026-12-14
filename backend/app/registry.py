@@ -25,7 +25,7 @@ CADENCES = ("daily", "anytime")
 VERIFIED_FUNCTIONS = ("new_game", "view", "act", "result")
 COVER_EXTENSIONS = (".svg", ".png", ".jpg", ".jpeg", ".webp")
 # What a sandboxed game may ask for beyond plain scripts: compile WebAssembly, load Google Fonts. Nothing else.
-CAPABILITIES = ("wasm", "fonts")
+CAPABILITIES = ("wasm", "eval", "fonts")
 # What a game can say it supports. A fixed list, so the store's filters stay meaningful.
 FEATURES = ("single-player", "multiplayer", "daily-challenge", "touch-friendly", "keyboard", "sound")
 # Genres come from games/genres.json ({"puzzle": "Puzzle", ...}); a manifest may only use ids listed there.

@@ -9,6 +9,7 @@
   "minSeconds": 20,
   "capabilities": [
     "wasm",
+    "eval",
     "fonts"
   ],
   "score": {

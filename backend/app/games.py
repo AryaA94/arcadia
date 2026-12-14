@@ -25,10 +25,11 @@ router = APIRouter(prefix="/api")
 def sandbox_csp(capabilities: tuple[str, ...] = ()) -> str:
     """The Content-Security-Policy for a sandboxed game's files: scripts and styles from itself, no network at all.
 
-    A game can opt in (in manifest.json) to compiling WebAssembly ("wasm") or loading Google Fonts ("fonts").
-    Neither gives it a way to send data anywhere: connect-src stays 'none'.
+    A game can opt in (in manifest.json) to compiling WebAssembly ("wasm"), building functions at run time
+    ("eval", which Emscripten's embind needs) or loading Google Fonts ("fonts"). None of them gives it a way to send
+    data anywhere: connect-src stays 'none', and the iframe has no cookies, storage or access to the hub.
     """
-    script = "'self' 'unsafe-inline'" + (" 'wasm-unsafe-eval'" if "wasm" in capabilities else "")
+    script = "'self' 'unsafe-inline'" + (" 'wasm-unsafe-eval'" if "wasm" in capabilities else "") + (" 'unsafe-eval'" if "eval" in capabilities else "")
     style = "'self' 'unsafe-inline'" + (" https://fonts.googleapis.com" if "fonts" in capabilities else "")
     font = "'self' data:" + (" https://fonts.gstatic.com" if "fonts" in capabilities else "")
     return (

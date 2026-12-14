@@ -163,9 +163,10 @@ The CSP is the same for every sandboxed game unless the manifest asks for more, 
 | name    | what it allows                                                                  |
 |---------|---------------------------------------------------------------------------------|
 | `wasm`  | compiling WebAssembly (`'wasm-unsafe-eval'`), for games built with Emscripten, Rust or similar |
+| `eval`  | building functions at run time (`'unsafe-eval'`); Emscripten's embind does this unless it is built with `-sDYNAMIC_EXECUTION=0`. Prefer fixing the build; ask for this only if you can't |
 | `fonts` | stylesheets from fonts.googleapis.com and fonts from fonts.gstatic.com           |
 
-Neither lets a game send anything anywhere: `connect-src` stays `'none'`. Anything else is refused by the registry.
+None of them lets a game send anything anywhere: `connect-src` stays `'none'`. Anything else is refused by the registry.
 
 To use a game you've already written for the browser, add the manifest and the two SDK calls. Keep its assets in the
 folder (relative URLs work); it can't fetch from other sites.
