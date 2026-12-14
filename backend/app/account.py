@@ -94,7 +94,7 @@ class DeleteIn(BaseModel):
     confirm: str
 
 
-def delete_account(s, user: User) -> None:
+def delete_account(s, user: User, record: bool = True) -> None:
     """Remove a player and everything that points at them, in one transaction.
 
     Leagues they own pass to the longest-standing other member, or disappear if nobody else is in them. Reports they
@@ -124,7 +124,8 @@ def delete_account(s, user: User) -> None:
     for model in (Notification, XpEvent, UserAchievement, Favorite, Launch, PlaySession, ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
         s.execute(delete(model).where(model.user_id == uid))
     s.delete(user)
-    audit(s, None, "account.delete", "user", uid)
+    if record:
+        audit(s, None, "account.delete", "user", uid)
 
 
 @router.post("/delete", dependencies=[Depends(rate_limit("delete-account", 5))])

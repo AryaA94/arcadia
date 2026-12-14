@@ -22,3 +22,21 @@ export function ErrorNote({ message, retry }: { message: string; retry?: () => v
     </div>
   );
 }
+
+/** Placeholder cards in the same grid the game cards use, so the page doesn't jump when they arrive. */
+export function CardGridSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div role="status" aria-label="Loading games" className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+      {Array.from({ length: count }, (_, i) => <Skeleton key={i} className="aspect-[2/3] w-full" />)}
+    </div>
+  );
+}
+
+/** Placeholder rows for a list that is loading. */
+export function ListSkeleton({ rows = 3, label = "Loading" }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex flex-col gap-2">
+      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}
+    </div>
+  );
+}

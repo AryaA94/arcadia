@@ -50,6 +50,36 @@ Names, art and text live in the repository, so they are versioned and survive re
 deploy). The admin area (`/admin`, Games) only switches runtime state: hide a game from players, or pin it to the carousel. A bad manifest doesn't take the hub down: that game is skipped, and `/api/health`
 lists the reason under `gameErrors` in dev.
 
+### Leaderboards (optional)
+
+Every game gets two boards by default: best score and average score. A verified or partner game can declare its own, up to six:
+
+```json
+"leaderboards": [
+  {"id": "best", "label": "Best score", "metric": "best"},
+  {"id": "streak", "label": "Current win streak", "metric": "streak"},
+  {"id": "average", "label": "Average score", "metric": "average", "minPlays": 5}
+]
+```
+
+`metric` is one of `best`, `total`, `average`, `plays`, `win_rate`, `streak`, `best_streak`, `avg_guesses`; the server computes
+all of them from stored results. `minPlays` (1 to 50) keeps a single lucky play off an average. Boards cover today, this week,
+this month and all time (streaks are all-time only), for everyone or friends. A verified game's boards count verified scores; a
+browser game's boards count unverified scores and say so on the page.
+
+### Achievements (optional, verified and partner games only)
+
+```json
+"achievements": [
+  {"id": "first-hunt", "name": "First hunt", "description": "Win your first game.", "xp": 25,
+   "rule": {"type": "plays_at_least", "value": 1}}
+]
+```
+
+Up to 12. Rule types: `plays_at_least`, `score_at_least` (points), `perfect`, `days_played_at_least`, `streak_days_at_least`.
+Only the server awards them, from verified results; a browser game can't declare any because its results can't be trusted.
+Every verified play also earns XP (10, plus 1 per 5 points), and a few global achievements apply to all games.
+
 ### Score conversion to 0-100
 
 The game reports its own raw number; the hub converts it, and stores both.
@@ -88,7 +118,7 @@ and `act(action)`, which rejects with the server's message on a bad move. See `g
 
 For a game that already runs as its own site and server. The folder holds only `manifest.json` (with `"type": "external"`
 and an `https://` `"url"`) and the cover. The hub sends the player there signed in and the game's server reports the
-finished score back. Setup and the exact calls are in `docs/PARTNER_GAMES.md`.
+finished score back. Setup and the exact calls are in `docs/INTEGRATION_API.md` (the older call is in `docs/PARTNER_GAMES.md`).
 
 ## Sandboxed game (browser, unverified)
 

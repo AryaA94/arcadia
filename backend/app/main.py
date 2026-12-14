@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -9,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import account, admin, auth, catalog, games, integration, leaderboards, leagues, partners, profile, progress, safety, social
+from . import account, admin, auth, catalog, games, housekeeping, integration, leaderboards, leagues, partners, profile, progress, safety, social
 from .config import Settings
 from .db import init_db, make_engine, session_factory
 from .deps import RateLimiter
@@ -35,7 +36,10 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
         elif settings.env == "test":
             init_db(engine)
         log.info("games: %s", ", ".join(app.state.registry.games) or "none")
+        sweeper = asyncio.create_task(housekeeping.run_forever(app)) if settings.housekeeping else None
         yield
+        if sweeper:
+            sweeper.cancel()
         engine.dispose()
 
     prod = settings.env == "prod"

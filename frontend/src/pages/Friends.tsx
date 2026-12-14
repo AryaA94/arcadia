@@ -7,6 +7,7 @@ import { ChallengeButton, ChallengesSection, useChallenges } from "../components
 import { ReportButton } from "../components/ReportButton";
 import { SharingToggle } from "../components/SharingToggle";
 import { SignInGate } from "../components/SignIn";
+import { ErrorNote, ListSkeleton } from "../components/Skeleton";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
 
@@ -47,22 +48,22 @@ export function Friends() {
         <p className="label">Share your code to connect</p>
         <h1 className="page-title">Friends</h1>
       </header>
-      {error && <p className="text-fault">{error}</p>}
+      {error && !data && <ErrorNote message={error} retry={reload} />}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="card p-4">
+        <section className="card min-w-0 p-4">
           <p className="label">Your friend code</p>
-          <div className="mt-2 flex items-center gap-3">
-            <span className="num text-4xl tracking-[0.2em] text-ink" data-testid="friend-code">{data?.code ?? user.friendCode}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <span className="num text-3xl tracking-[0.15em] text-ink sm:text-4xl sm:tracking-[0.2em]" data-testid="friend-code">{data?.code ?? user.friendCode}</span>
             <button className="btn btn-quiet" aria-label="Copy friend code" onClick={() => { void navigator.clipboard?.writeText(data?.code ?? user.friendCode); setCopied(true); }}>
               <Copy size={16} aria-hidden="true" /> {copied ? "Copied" : "Copy"}
             </button>
           </div>
         </section>
-        <form className="card flex flex-col gap-3 p-4" onSubmit={add}>
+        <form className="card flex min-w-0 flex-col gap-3 p-4" onSubmit={add}>
           <label htmlFor="friend-code" className="label">Add a friend</label>
           <div className="flex gap-2">
-            <input id="friend-code" className="field uppercase" placeholder="Their code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} />
+            <input id="friend-code" className="field min-w-0 flex-1 uppercase" placeholder="Their code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} />
             <button className="btn" type="submit" disabled={code.trim().length < 4}>Add</button>
           </div>
           {msg && <p role="status" className={msg.ok ? "text-ok" : "text-fault"}>{msg.text}</p>}
@@ -88,6 +89,7 @@ export function Friends() {
 
       <section aria-label="Friends">
         <h2 className="label mb-2">Today's verified points</h2>
+        {!data && !error && <ListSkeleton rows={2} label="Loading friends" />}
         {data && data.friends.length === 0 && <p className="text-dim">No friends yet. Trade codes to see how they're doing today.</p>}
         <ul className="flex flex-col gap-2">
           {data?.friends.map((p) => (

@@ -6,6 +6,7 @@ import { ReportButton } from "../components/ReportButton";
 import { SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
+import { ErrorNote, ListSkeleton } from "../components/Skeleton";
 
 interface LeagueSummary { id: number; name: string; code: string; members: number; isOwner: boolean }
 interface Row { userId: number; name: string; picture: string | null; points: number; plays: number; rank: number; isYou: boolean }
@@ -20,10 +21,10 @@ const MEDAL: Record<number, string> = { 1: "bg-amber/20 text-amber", 2: "bg-whit
 
 function Standings({ id, onLeave }: { id: number; onLeave: () => void }) {
   const [period, setPeriod] = useState<Period>("week");
-  const { data, error } = useFetch(() => api<Detail>(`/api/leagues/${id}?period=${period}`), [id, period]);
+  const { data, error, reload } = useFetch(() => api<Detail>(`/api/leagues/${id}?period=${period}`), [id, period]);
   const [copied, setCopied] = useState(false);
-  if (error) return <p className="text-fault">{error}</p>;
-  if (!data) return <p className="text-dim">Loading…</p>;
+  if (error && !data) return <ErrorNote message={error} retry={reload} />;
+  if (!data) return <ListSkeleton rows={4} label="Loading standings" />;
   const top = Math.max(1, ...data.standings.map((r) => r.points));
   return (
     <section className="flex flex-col gap-4">
@@ -113,7 +114,9 @@ export function League() {
       {current ? (
         <Standings key={current.id} id={current.id} onLeave={() => { setSelected(null); void leagues.reload(); }} />
       ) : (
-        !leagues.loading && <p className="text-dim">You're not in a league yet. Create one, or join with a code from a friend.</p>
+        leagues.error ? <ErrorNote message={leagues.error} retry={leagues.reload} />
+          : leagues.loading ? <ListSkeleton rows={3} label="Loading leagues" />
+          : <p className="text-dim">You're not in a league yet. Create one, or join with a code from a friend.</p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">

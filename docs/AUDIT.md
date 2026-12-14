@@ -10,11 +10,16 @@ finding marked **read** comes from reading the code. Findings marked **unverifie
 | 1. Hardening (H1, H2, H3, H6, M3, M4) | **Done**: security headers, 64 KB body limit, rate limits on sign-in, codes, runs, scores and launches, client address counted from the right of `X-Forwarded-For`, "sign out everywhere", the guest cookie retired at sign-in, ruff and eslint in CI, an e2e runner (`make e2e`) and an e2e CI job. |
 | 2. Roles and safety (H4, H5) | **Done**: roles from `ARCADIA_ADMIN_EMAILS`, suspensions, audit log, blocking, reporting, score invalidation, admin area (`/admin`), account export and deletion. Migration `0002` only adds tables and columns. |
 | 3. Catalog and store (M6) | **Done**: richer manifests, `/api/catalog` (search, genre/feature/type/cadence filters, sorting, pagination, facets), `/api/store` (carousel, recently added, popular, trending, recommended, recently played, collections), game pages with similar games, favorites, library (continue playing, recent, favorites, history), admin game switches (hide, pin) with audit rows. Migration `0003` only adds. Popular and trending are counted from real plays; there is no leaderboard or achievement section on game pages yet (steps 4-5). |
-| 4-8 | Not started. |
+| 4. Leaderboards (M5) | **Done**: per game, per period (today, week, month, all time), everyone or friends, ties share a rank, your own row when you're off the page; boards are declared in the manifest (best, total, average, plays, win rate, streak, best streak, average guesses). Guests, suspended players, invalidated scores and blocked pairs are excluded. A game's board uses verified scores; browser games show an "unverified" note. |
+| 5. XP and achievements | **Done**: XP and levels are derived by the server from verified results only (idempotent, so invalidating a score takes its XP and achievements back and restoring gives them back). Achievements are global plus per game (manifest). Guests earn nothing until they sign in, then it all counts. Migration `0004`. |
+| 6. Social | **Done**: server-generated notifications (no free-text messaging anywhere), one-day friend challenges on verified games settled by verified scores, a friends' activity feed with a "show my activity" switch, blocks and unfriending cancel open challenges. Migration `0005`. |
+| 7. Integration API v1 and SDK | **Done**: one-time launch code, exchange to a session, one result per session (replay harmless, different result 409), per-game request budget, partner-key rotation (`_NEXT`), `sdk/arcadia_partner.py`, `docs/INTEGRATION_API.md`. The old partner call is unchanged (Westerndle still uses it). Migration `0006`. Closes M1 for partners that migrate and M2. |
+| 8. Polish | **Done**: loading placeholders and retryable errors on every main page, a responsive check at 360, 768 and 1280 px (it found and fixed a sideways scroll on Friends), the new e2e checks in CI, and a daily housekeeping pass for idle guests (M9). |
 
-Not done from step 1/2 and still open: the one-time launch token exchange (M1), partner-key rotation tooling (M2),
-Westerndle's own security headers and rate limits (M7), backups (M8), scheduled guest cleanup (M9). The `/api/client-ip`
-check (H3) has to be done once on the live site (see `docs/DEPLOY.md`).
+Still open: Westerndle's own security headers and rate limits (M7, a different repository I left alone), backups and a
+tested restore (M8), and moving Westerndle itself onto the v1 session flow (M1 stays open for as long as it uses the old
+call, whose token sits in a URL). The `/api/client-ip` check (H3) has to be done once on the live site (see `docs/DEPLOY.md`).
+What was and was not tested is listed in the README under "What has and hasn't been verified".
 
 ## 1. What exists
 

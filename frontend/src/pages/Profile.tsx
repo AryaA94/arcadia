@@ -8,6 +8,7 @@ import { ScopeTrace, type TracePoint } from "../components/ScopeTrace";
 import { GuestCard, SignIn } from "../components/SignIn";
 import { VerifiedBadge } from "../components/GameCard";
 import { useAuth } from "../useAuth";
+import { ErrorNote, Skeleton } from "../components/Skeleton";
 import { useFetch } from "../useFetch";
 import { useGames } from "../useGames";
 
@@ -62,8 +63,10 @@ export function Profile() {
             <span className="flex items-center gap-2 text-amber"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" /></svg>Unverified</span>
           </div>
         </div>
-        <ScopeTrace series={trace} />
-        {rows.length === 0 && !scores.loading && <p className="mt-2 text-sm text-dim">Play a game and your scores draw here.</p>}
+        {scores.error && !scores.data ? <ErrorNote message={scores.error} retry={scores.reload} />
+          : scores.loading && !scores.data ? <Skeleton className="h-28 w-full" />
+          : <ScopeTrace series={trace} />}
+        {rows.length === 0 && !scores.loading && !scores.error && <p className="mt-2 text-sm text-dim">Play a game and your scores draw here.</p>}
       </section>
 
       {stats.data && stats.data.games.length > 0 && (

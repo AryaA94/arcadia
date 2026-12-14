@@ -177,3 +177,48 @@ def test_prod_requires_an_explicit_database_and_secret(monkeypatch):
 def test_prod_refuses_westerndles_database():
     with pytest.raises(UnsafeDatabase, match="Westerndle"):
         Settings(env="prod", database_url="postgresql://u:p@ep-x.neon.tech/westerndle", secret="x" * 40)
+
+
+def test_the_daily_sweep_removes_idle_guests_with_everything_they_own(client, app):
+    from app.db import AuditLog, Favorite, Launch, LoginSession, PlaySession
+    from app.housekeeping import sweep
+
+    now = datetime.now(UTC)
+    old = now - timedelta(days=90)
+    with app.state.Session() as s, s.begin():
+        idle = User(google_sub="i", email="i@x.test", name="idle", is_guest=True, created_at=old)
+        keep = User(google_sub="k", email="k@x.test", name="keep", is_guest=True, created_at=now)
+        s.add_all([idle, keep])
+        s.flush()
+        s.add_all([Favorite(user_id=idle.id, game_key="westerndle"), Launch(user_id=idle.id, game_key="westerndle"),
+                   PlaySession(id="s1", code_hash="h" * 64, user_id=idle.id, game_key="westerndle", created_at=old, expires_at=old),
+                   LoginSession(token_hash="gone", user_id=keep.id, expires_at=now - timedelta(days=1)),
+                   Favorite(user_id=keep.id, game_key="westerndle")])
+        keep_id = keep.id
+    with app.state.Session() as s, s.begin():
+        assert sweep(s, 60) == {"guests": 1, "playSessions": 0, "loginSessions": 1}  # the guest's own session rows went with the guest
+    with app.state.Session() as s:
+        assert [u.name for u in s.scalars(select(User).where(User.is_guest.is_(True)))] == ["keep"]
+        assert s.scalar(select(Favorite.user_id)) == keep_id
+        audits = list(s.scalars(select(AuditLog.action)))
+        assert audits == ["guests.prune"]  # one summary line, not one per guest
+
+
+def test_the_sweep_runs_on_a_timer_but_never_in_tests(app, client):
+    import asyncio
+
+    from app.housekeeping import run_forever
+
+    assert app.state.settings.housekeeping is False  # tests start no background work
+    old = datetime.now(UTC) - timedelta(days=90)
+    with app.state.Session() as s, s.begin():
+        s.add(User(google_sub="i", email="i@x.test", name="idle", is_guest=True, created_at=old))
+
+    async def go():
+        task = asyncio.create_task(run_forever(app, first_in=0, every=3600))
+        await asyncio.sleep(1.0)
+        task.cancel()
+
+    asyncio.run(go())
+    with app.state.Session() as s:
+        assert s.scalar(select(User).where(User.name == "idle")) is None

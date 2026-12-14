@@ -4,31 +4,19 @@
     python -m tools.prune_guests --days 60 --apply
 
 A guest is removed only if it was created more than --days ago, has no live login, and has not scored in that time.
-Accounts that signed in are never touched. A guest's plays go with it.
+Accounts that signed in are never touched. A guest's plays go with it. The server also does this by itself once a
+day (ARCADIA_GUEST_PRUNE_DAYS, default 60); this script is for a manual dry run.
 """
 
 from __future__ import annotations
 
 import argparse
-from datetime import UTC, datetime, timedelta
-
-from sqlalchemy import delete, select
 
 from app.config import Settings
-from app.db import ArcadeRun, GameSession, LoginSession, Score, User, make_engine, session_factory
+from app.db import make_engine, session_factory
+from app.housekeeping import prune_guests
 
-
-def prune(session, days: int, now: datetime | None = None, apply: bool = False) -> int:
-    now = now or datetime.now(UTC)
-    cutoff = now - timedelta(days=days)
-    live = select(LoginSession.user_id).where(LoginSession.expires_at > now)
-    recent = select(Score.user_id).where(Score.created_at > cutoff)
-    ids = list(session.scalars(select(User.id).where(User.is_guest.is_(True), User.created_at < cutoff, User.id.not_in(live), User.id.not_in(recent))))
-    if apply and ids:
-        for model in (Score, GameSession, ArcadeRun, LoginSession):
-            session.execute(delete(model).where(model.user_id.in_(ids)))
-        session.execute(delete(User).where(User.id.in_(ids)))
-    return len(ids)
+prune = prune_guests  # the same pass the server runs by itself once a day (app/housekeeping.py)
 
 
 def main(argv: list[str] | None = None) -> int:

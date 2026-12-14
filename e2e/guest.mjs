@@ -24,7 +24,7 @@ assert.equal(me.user.isGuest, true);
 await frame.getByRole("button", { name: "Start" }).click();
 const t0 = Date.now();
 while (Date.now() - t0 < 10400) {
-  await frame.locator("#target").click({ force: true, timeout: 500 }).catch(() => {});
+  await frame.locator("#target").dispatchEvent("pointerdown", undefined, { timeout: 500 }).catch(() => {}); // not a coordinate click: on a phone-sized screen it can land on the fixed tab bar
   await page.waitForTimeout(250);
 }
 await page.getByText(/Saved: \d+\/100/).waitFor({ timeout: 8000 });

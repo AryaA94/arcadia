@@ -1,9 +1,10 @@
 import { CircleHelp } from "lucide-react";
 import { GameCard } from "../components/GameCard";
 import { useGames } from "../useGames";
+import { CardGridSkeleton, ErrorNote } from "../components/Skeleton";
 
 export function Arcade() {
-  const { games, loading, error, filter } = useGames();
+  const { games, loading, error, filter, reload } = useGames();
   const anytime = games.filter((g) => g.cadence === "anytime");
   const shown = filter(anytime);
   return (
@@ -16,8 +17,8 @@ export function Arcade() {
         <CircleHelp size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-amber" />
         <span>Browser games run in a sandbox and report their own score, so the server can't check them. Those scores are marked <strong className="font-semibold text-amber">Unverified</strong> and never count in leagues.</span>
       </p>
-      {loading && <p className="text-dim">Loading games…</p>}
-      {error && <p className="text-fault">{error}</p>}
+      {loading && games.length === 0 && <CardGridSkeleton count={3} />}
+      {error && <ErrorNote message={error} retry={() => void reload()} />}
       {!loading && anytime.length === 0 && !error && <p className="text-dim">No arcade games yet.</p>}
       {!loading && anytime.length > 0 && shown.length === 0 && <p className="text-dim">No arcade games match your search.</p>}
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">

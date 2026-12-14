@@ -4,6 +4,7 @@ import { GameCard, VerifiedBadge, statusOf } from "../components/GameCard";
 import { GuestCard, SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useGames } from "../useGames";
+import { CardGridSkeleton, ErrorNote } from "../components/Skeleton";
 
 export function formatDay(iso: string | null): string {
   if (!iso) return "";
@@ -36,7 +37,7 @@ function Featured({ game }: { game: Game }) {
 
 export function Today() {
   const { user } = useAuth();
-  const { games, date, loading, error, filter } = useGames();
+  const { games, date, loading, error, filter, reload } = useGames();
   const daily = games.filter((g) => g.cadence === "daily");
   const shown = filter(daily);
   const verifiedToday = daily.reduce((n, g) => n + (g.status?.state === "done" && g.verified ? g.status.points ?? 0 : 0), 0);
@@ -64,8 +65,8 @@ export function Today() {
 
       <section aria-label="Daily games">
         <h2 className="mb-3 text-lg font-semibold">Daily games</h2>
-        {loading && <p className="text-dim">Loading games…</p>}
-        {error && <p className="text-fault">{error}</p>}
+        {loading && games.length === 0 && <CardGridSkeleton count={3} />}
+        {error && <ErrorNote message={error} retry={() => void reload()} />}
         {!loading && daily.length === 0 && !error && <p className="text-dim">No daily games yet. Add a folder to games/ and it shows up here.</p>}
         {!loading && daily.length > 0 && shown.length === 0 && <p className="text-dim">No daily games match your search.</p>}
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">

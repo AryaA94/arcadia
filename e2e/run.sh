@@ -20,7 +20,7 @@ PID=$!
 trap 'kill $PID 2>/dev/null || true; rm -rf "$GAMES"' EXIT
 for _ in $(seq 1 60); do curl -fs "http://localhost:$PORT/api/health" >/dev/null && break; sleep 0.5; done
 curl -fs "http://localhost:$PORT/api/health" >/dev/null || { echo "app did not start"; exit 1; }
-for t in ${E2E_ONLY:-flow guest pwa noise-floor safety store social}; do
+for t in ${E2E_ONLY:-flow guest pwa noise-floor safety store social responsive}; do
   echo "== e2e/$t"
   node "e2e/$t.mjs" "http://localhost:$PORT"
 done

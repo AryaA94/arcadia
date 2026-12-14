@@ -92,9 +92,14 @@ class Settings:
     admin_reauth_minutes: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_ADMIN_REAUTH_MINUTES", "30")))
     # How long the store keeps its popularity numbers before counting again. Tests set 0.
     catalog_cache_seconds: float = field(default_factory=lambda: float(os.environ.get("ARCADIA_CATALOG_CACHE_SECONDS", "60")))
+    # Guest accounts idle this long are removed by the daily housekeeping pass (ARCADIA_HOUSEKEEPING=off turns it off).
+    guest_prune_days: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_GUEST_PRUNE_DAYS", "60")))
+    housekeeping: bool | None = None  # None = on outside tests
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):
+        if self.housekeeping is None:
+            self.housekeeping = self.env != "test" and os.environ.get("ARCADIA_HOUSEKEEPING", "on") != "off"
         if self.dev_login is None:
             self.dev_login = self.env != "prod"
         self.database_url = normalize_url(self.database_url)
