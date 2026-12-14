@@ -1,8 +1,7 @@
 """Alembic environment: the database URL and safety checks come from the app's own settings."""
 
 from alembic import context
-from sqlalchemy import pool
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, pool
 
 from app.config import Settings
 from app.db import Base

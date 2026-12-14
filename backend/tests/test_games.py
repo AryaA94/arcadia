@@ -1,11 +1,9 @@
 import json
-from datetime import date
 
 import pytest
 from sqlalchemy import select
 
 from app.db import Score
-from conftest import login
 
 
 def scores(app, **where):
@@ -18,6 +16,7 @@ def scores(app, **where):
 def secret_for(app, key="dummy-verified"):
     """The server-held answer. Tests are allowed to peek; the API never shows it."""
     from sqlalchemy import select
+
     from app.db import GameSession
     with app.state.Session() as s:
         return s.scalar(select(GameSession)).state["secret"]
@@ -121,7 +120,7 @@ def test_run_for_another_game_is_refused(alice, no_min_time):
 
 
 def test_catalogue_status_per_player(alice, no_min_time):
-    by_key = lambda: {g["key"]: g for g in alice.get("/api/games").json()["games"]}
+    by_key = lambda: {g["key"]: g for g in alice.get("/api/games").json()["games"]}  # noqa: E731
     assert by_key()["dummy-verified"]["status"]["state"] == "new"
     alice.get("/api/games/dummy-verified/play")
     assert by_key()["dummy-verified"]["status"]["state"] == "playing"

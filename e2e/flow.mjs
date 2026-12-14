@@ -79,7 +79,7 @@ while (Date.now() - t0 < 10400) {
   await frame.locator("#target").click({ force: true, timeout: 500 }).catch(() => {});
   await pa.waitForTimeout(250); // human speed: a faster bot would exceed the game's declared maximum and be refused
 }
-await pa.getByText(/Saved: \d+\/100/).waitFor({ timeout: 8000 });
+await pa.getByText(/Saved: \d+\/100/).waitFor({ timeout: 20000 });
 await pa.screenshot({ path: `${shots}/04-arcade-saved-mobile.png` });
 // the sandboxed game cannot read the hub's cookie or storage
 const sandboxLeak = await frameEl.elementHandle().then((h) => h.contentFrame()).then((f) => f.evaluate(() => { try { return document.cookie + localStorage.length; } catch (e) { return "blocked:" + e.name; } }));

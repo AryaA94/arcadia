@@ -25,5 +25,7 @@ WORKDIR /app/backend
 ENV ARCADIA_ENV=prod
 EXPOSE 8000
 # Bring the database schema up to date (a no-op when it already is), then serve. PORT is set by the host.
-# --proxy-headers: the host's load balancer terminates HTTPS, so trust its X-Forwarded-* headers.
+# --proxy-headers: the host's load balancer terminates HTTPS, so https links and redirects come out right. This also
+# makes uvicorn take the *first* X-Forwarded-For entry as the client, which a visitor can write, so the app never uses
+# that for rate limits: security.client_ip counts ARCADIA_PROXY_HOPS entries from the right instead.
 CMD ["sh", "-c", "python -m app.migrate && exec uvicorn app.main:get_app --factory --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

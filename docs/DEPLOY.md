@@ -75,6 +75,19 @@ Add `--apply` only after the dry run's report looks right.
 - Guests are created at most 30 per hour per address (`ARCADIA_GUESTS_PER_HOUR`), can't join leagues or add friends,
   and never count in verified totals until they have an account.
 - Browser games run in a sandbox with no network, and their scores are always unverified.
+- Every response carries a content security policy, `nosniff`, a referrer policy and a permissions policy, plus HSTS over
+  HTTPS. Request bodies over 64 KB are refused. The interactive API docs are off in production.
+- Sign-in attempts, league and friend codes, game runs, scores and launches are rate limited (HTTP 429, with `Retry-After`).
+  Limits are kept in memory, so they are per server process, which is right for one free instance.
+- "Sign out everywhere" (Profile) ends every login for the account.
+
+### Check the rate-limit address once after deploying
+
+Limits count callers by their address, read from the proxy's `X-Forwarded-For` header. A visitor can write that header,
+so Arcadia only trusts the entry added by *your* proxies, counted from the right (`ARCADIA_PROXY_HOPS`, default 1).
+If Render has more than one proxy in front of the app, everyone would look like one address (or the wrong entry would
+be used). To check, open `https://<your-site>/api/client-ip` in a browser and compare `ip` with your real public
+address (search "what is my IP"). If they differ, set `ARCADIA_PROXY_HOPS` to 2 in Render's environment and check again.
 
 ## Housekeeping
 

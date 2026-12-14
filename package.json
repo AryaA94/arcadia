@@ -1,11 +1,14 @@
 {
   "name": "arcadia",
   "private": true,
-  "workspaces": ["frontend"],
+  "workspaces": [
+    "frontend"
+  ],
   "scripts": {
     "dev": "npm run dev -w frontend",
     "build": "npm run build -w frontend",
     "typecheck": "npm run typecheck -w frontend",
-    "test": "npm test -w frontend"
+    "test": "npm test -w frontend",
+    "lint": "npm run lint -w frontend"
   }
 }

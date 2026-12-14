@@ -10,16 +10,16 @@ Accounts that signed in are never touched. A guest's plays go with it.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 
 from app.config import Settings
 from app.db import ArcadeRun, GameSession, LoginSession, Score, User, make_engine, session_factory
 
 
 def prune(session, days: int, now: datetime | None = None, apply: bool = False) -> int:
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     cutoff = now - timedelta(days=days)
     live = select(LoginSession.user_id).where(LoginSession.expires_at > now)
     recent = select(Score.user_id).where(Score.created_at > cutoff)

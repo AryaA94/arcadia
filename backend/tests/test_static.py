@@ -1,10 +1,10 @@
 """Serving the built frontend, including the files that make it installable."""
 
 import pytest
+from conftest import fake_google, make_settings
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from conftest import fake_google, make_settings
 
 
 @pytest.fixture()
@@ -40,8 +40,8 @@ def test_unknown_pages_get_the_app_but_unknown_api_paths_get_404(web):
 
 
 def test_the_real_frontend_ships_the_install_files():
-    from pathlib import Path
     import json
+    from pathlib import Path
     pub = Path(__file__).resolve().parents[2] / "frontend" / "public"
     m = json.loads((pub / "manifest.webmanifest").read_text())
     assert m["display"] == "standalone" and m["start_url"] == "/"

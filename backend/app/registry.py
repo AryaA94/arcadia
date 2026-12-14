@@ -91,7 +91,7 @@ def load_game(folder: Path) -> GameDef:
     try:
         m = json.loads(manifest_path.read_text())
     except json.JSONDecodeError as e:
-        raise RegistryError(f"manifest.json is not valid JSON: {e}")
+        raise RegistryError(f"manifest.json is not valid JSON: {e}") from None
     key = m.get("key")
     if key != folder.name or not isinstance(key, str) or not KEY_RE.match(key):
         raise RegistryError(f"key must match the folder name '{folder.name}' (lowercase letters, digits, dashes)")
@@ -110,7 +110,7 @@ def load_game(folder: Path) -> GameDef:
     try:
         validate_rule(m["score"])
     except ScoreRuleError as e:
-        raise RegistryError(str(e))
+        raise RegistryError(str(e)) from None
     caps = m.get("capabilities", [])
     if not isinstance(caps, list) or any(c not in CAPABILITIES for c in caps):
         raise RegistryError(f"capabilities must be a list drawn from {CAPABILITIES}")

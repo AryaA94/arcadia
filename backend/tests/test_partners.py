@@ -3,21 +3,22 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from conftest import make_settings
 from sqlalchemy import select
+from test_leagues import app_today, make_league
 
 from app.config import Settings, UnsafeDatabase
-from app.db import Score, User
+from app.db import Score
 from app.partners import make_token, read_token
-from conftest import ROOT, make_settings
-from test_leagues import app_today, make_league
 
 KEY = "k" * 32
 
 
 @pytest.fixture()
 def app(tmp_path):
-    from app.main import create_app
     from conftest import fake_google
+
+    from app.main import create_app
     app = create_app(make_settings(tmp_path, partner_keys={"westerndle": KEY}), google_verifier=fake_google)
     yield app
     if str(app.state.settings.database_url).startswith("postgresql"):
@@ -96,6 +97,7 @@ def test_the_partner_key_is_required(app, alice, key):
 
 def test_no_key_configured_means_no_scores(tmp_path):
     from fastapi.testclient import TestClient
+
     from app.main import create_app
     app = create_app(make_settings(tmp_path))
     with TestClient(app) as c:

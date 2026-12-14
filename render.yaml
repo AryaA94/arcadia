@@ -15,5 +15,7 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID      # paste it in the dashboard (see docs/DEPLOY.md)
         sync: false
+      - key: ARCADIA_PROXY_HOPS    # proxies in front of the app; check /api/client-ip after deploying (docs/DEPLOY.md)
+        value: "1"
       - key: ARCADIA_TZ            # which timezone a "day" follows for the daily games
         value: America/Toronto

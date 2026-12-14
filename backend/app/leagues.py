@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date, timedelta
-from typing import Iterable, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -11,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from .db import Friendship, League, LeagueMember, Score, User, new_code
-from .deps import require_member, today
+from .deps import rate_limit, require_member, today
 
 router = APIRouter(prefix="/api")
 Period = Literal["today", "week", "all"]
@@ -92,7 +93,7 @@ def my_leagues(request: Request, user: User = Depends(require_member)):
         return [{"id": lg.id, "name": lg.name, "code": lg.code, "members": n, "isOwner": lg.owner_id == user.id} for lg, n in rows]
 
 
-@router.post("/leagues")
+@router.post("/leagues", dependencies=[Depends(rate_limit("league-create", 10))])
 def create_league(body: LeagueIn, request: Request, user: User = Depends(require_member)):
     name = body.name.strip()
     if not name:
@@ -112,7 +113,7 @@ def create_league(body: LeagueIn, request: Request, user: User = Depends(require
         return {"id": lg.id, "name": lg.name, "code": lg.code}
 
 
-@router.post("/leagues/join")
+@router.post("/leagues/join", dependencies=[Depends(rate_limit("league-join", 15, 600))])
 def join_league(body: JoinIn, request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s, s.begin():
         lg = s.scalar(select(League).where(League.code == body.code.strip().upper()))
@@ -181,7 +182,7 @@ def friends(request: Request, user: User = Depends(require_member)):
         }
 
 
-@router.post("/friends/request")
+@router.post("/friends/request", dependencies=[Depends(rate_limit("friend-request", 30))])
 def request_friend(body: FriendIn, request: Request, user: User = Depends(require_member)):
     with request.app.state.Session() as s, s.begin():
         target = s.scalar(select(User).where(User.friend_code == body.code.strip().upper()))

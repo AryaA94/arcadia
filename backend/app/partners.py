@@ -17,7 +17,7 @@ import hashlib
 import hmac
 import json
 import time
-from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -25,7 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from .db import Score, User
-from .deps import require_user, today
+from .deps import rate_limit, require_user, today
 from .games import get_game
 from .scoring import raw_range, to_points
 
@@ -64,7 +64,7 @@ def with_token(url: str, token: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
 
 
-@router.post("/games/{key}/launch")
+@router.post("/games/{key}/launch", dependencies=[Depends(rate_limit("launch", 120))])
 def launch(key: str, request: Request, user: User = Depends(require_user)):
     """Where to send this player to play a partner game, with their sign-in for it attached."""
     game = get_game(request, key, kind="external")
@@ -79,7 +79,7 @@ class PartnerScoreIn(BaseModel):
     details: dict = Field(default_factory=dict)
 
 
-@router.post("/partner/{key}/score")
+@router.post("/partner/{key}/score", dependencies=[Depends(rate_limit("partner-score", 1200, 60, by="ip"))])
 def partner_score(key: str, body: PartnerScoreIn, request: Request, authorization: str | None = Header(default=None)):
     game = get_game(request, key, kind="external")
     settings = request.app.state.settings
@@ -93,7 +93,7 @@ def partner_score(key: str, body: PartnerScoreIn, request: Request, authorizatio
     try:
         day = dt.date.fromisoformat(body.playKey)
     except ValueError:
-        raise HTTPException(400, "playKey must be a date like 2026-01-31")
+        raise HTTPException(400, "playKey must be a date like 2026-01-31") from None
     now = today(request)
     if not (now - dt.timedelta(days=1) <= day <= now):
         raise HTTPException(400, "that day is not open for scoring")

@@ -2,11 +2,11 @@ import json
 import shutil
 
 import pytest
-
-from app.registry import RegistryError, load_registry
 from conftest import ROOT, make_settings
-from app.main import create_app
 from fastapi.testclient import TestClient
+
+from app.main import create_app
+from app.registry import RegistryError, load_registry
 
 
 def games_copy(tmp_path):

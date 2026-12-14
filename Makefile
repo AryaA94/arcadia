@@ -1,6 +1,6 @@
 VENV = .venv/bin
 
-.PHONY: setup db db-reset api web test test-pg e2e build migrate-dry import-noise-floor
+.PHONY: setup db db-reset api web test test-pg lint e2e build migrate-dry import-noise-floor
 
 setup:            ## one-time install
 	python3 -m venv .venv && $(VENV)/pip install -r backend/requirements-dev.txt
@@ -29,9 +29,12 @@ test-pg:          ## API tests against the Postgres test database
 build:            ## production frontend build; the API then serves it on :8000
 	npm run build
 
-e2e:              ## browser test of the whole flow (needs `make build` and the API running)
-	node e2e/flow.mjs http://localhost:8000
-	node e2e/pwa.mjs http://localhost:8000
+lint:             ## ruff (Python) and eslint (TypeScript)
+	cd backend && ../$(VENV)/ruff check .
+	npm run lint
+
+e2e:              ## browser tests of the whole app: starts and stops its own server (needs `make build` and the dev database)
+	./e2e/run.sh
 
 migrate-dry:      ## rehearse the Westerndle migration: make migrate-dry SOURCE=postgresql://...
 	cd backend && ../$(VENV)/python -m tools.migrate_westerndle --source "$(SOURCE)"

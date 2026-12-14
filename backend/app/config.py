@@ -61,6 +61,11 @@ class Settings:
         k[len("ARCADIA_PARTNER_KEY_"):].lower().replace("_", "-"): v for k, v in os.environ.items()
         if k.startswith("ARCADIA_PARTNER_KEY_") and v
     })
+    # How many proxies sit between the internet and this server. The client's address is read that many entries from
+    # the right of X-Forwarded-For (see security.client_ip). Check it at /api/client-ip after deploying.
+    proxy_hops: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_PROXY_HOPS", "1")))
+    rate_limits: bool = field(default_factory=lambda: os.environ.get("ARCADIA_RATE_LIMITS", "on") != "off")
+    max_body_bytes: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_MAX_BODY_BYTES", str(64 * 1024))))
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):
@@ -80,5 +85,5 @@ class Settings:
             prod_db = (urlparse(self.database_url.replace("postgresql+psycopg://", "postgresql://", 1)).path or "").lstrip("/")
             if "westerndle" in prod_db.lower():
                 raise UnsafeDatabase("Arcadia must have its own database; this one looks like Westerndle's. Migrate with tools/migrate_westerndle instead.")
-            if self.secret == "dev-secret-change-me" or len(self.secret) < 24:
+            if self.secret == "dev-secret-change-me" or len(self.secret) < 24:  # noqa: S105 (compares against the known development default)
                 raise UnsafeDatabase("ARCADIA_SECRET must be set to a long random value in production")

@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from app.db import Score, User
-from app.leagues import standings, totals
+from app.leagues import standings
 
 
 def app_today():
@@ -60,7 +60,7 @@ def test_periods_filter_by_date(app, alice):
     today = app_today()
     add_score(app, "Alice", "g1", 60, True, on=today)
     add_score(app, "Alice", "g1", 25, True, on=today - dt.timedelta(days=40))
-    pts = lambda p: alice.get(f"/api/leagues/{lg['id']}?period={p}").json()["standings"][0]["points"]
+    pts = lambda p: alice.get(f"/api/leagues/{lg['id']}?period={p}").json()["standings"][0]["points"]  # noqa: E731
     assert (pts("today"), pts("all")) == (60, 85)
 
 
@@ -69,6 +69,7 @@ def test_ties_share_a_rank():
         def __init__(self, i, n): self.id, self.name, self.email, self.picture = i, n, f"{n}@x", None
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session
+
     from app.db import Base
     eng = create_engine("sqlite://")
     Base.metadata.create_all(eng)

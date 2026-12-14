@@ -5,17 +5,17 @@ from __future__ import annotations
 import copy
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from .db import ArcadeRun, GameSession, Score, User
-from .deps import current_user, require_user, today
+from .deps import current_user, rate_limit, require_user, today
 from .gamekit import GameError
 from .registry import GameDef
 from .scoring import raw_range, to_points
@@ -122,7 +122,7 @@ class ActIn(BaseModel):
     action: dict = Field(default_factory=dict)
 
 
-@router.post("/games/{key}/act")
+@router.post("/games/{key}/act", dependencies=[Depends(rate_limit("act", 600))])
 def act(key: str, body: ActIn, request: Request, user: User = Depends(require_user)):
     game = get_game(request, key, kind="verified")
     day = today(request)
@@ -133,7 +133,7 @@ def act(key: str, body: ActIn, request: Request, user: User = Depends(require_us
         try:
             new_state = game.module.act(copy.deepcopy(gs.state), body.action, _ctx(request, game, day))
         except GameError as e:
-            raise HTTPException(400, str(e))
+            raise HTTPException(400, str(e)) from None
         gs.state = new_state
         raw = game.module.result(copy.deepcopy(new_state))
         points = None
@@ -153,7 +153,7 @@ def act(key: str, body: ActIn, request: Request, user: User = Depends(require_us
 # --- sandboxed games --------------------------------------------------------------
 
 
-@router.post("/arcade/{key}/runs")
+@router.post("/arcade/{key}/runs", dependencies=[Depends(rate_limit("run-start", 300))])
 def start_run(key: str, request: Request, user: User = Depends(require_user)):
     game = get_game(request, key, kind="sandboxed")
     with request.app.state.Session() as s, s.begin():
@@ -168,7 +168,7 @@ class RunScoreIn(BaseModel):
     details: dict | None = None
 
 
-@router.post("/arcade/{key}/runs/{run_id}/score")
+@router.post("/arcade/{key}/runs/{run_id}/score", dependencies=[Depends(rate_limit("run-score", 300))])
 def submit_run_score(key: str, run_id: str, body: RunScoreIn, request: Request, user: User = Depends(require_user)):
     """Record a score a browser game reported. Always stored as unverified: the server can't see how it was earned."""
     game = get_game(request, key, kind="sandboxed")
@@ -184,7 +184,7 @@ def submit_run_score(key: str, run_id: str, body: RunScoreIn, request: Request, 
             raise HTTPException(404, "unknown run")
         if run.used:
             raise HTTPException(409, "that run already has a score")
-        age = (datetime.now(timezone.utc) - run.created_at.replace(tzinfo=run.created_at.tzinfo or timezone.utc)).total_seconds()
+        age = (datetime.now(UTC) - run.created_at.replace(tzinfo=run.created_at.tzinfo or UTC)).total_seconds()
         if age > MAX_RUN_AGE_S:
             raise HTTPException(410, "that run expired; start a new one")
         if age < game.min_seconds:

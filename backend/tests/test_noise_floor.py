@@ -3,8 +3,8 @@
 import json
 
 import pytest
-
 from conftest import ROOT
+
 from tools.import_noise_floor import MARKER, SDK_TAG, main, patch
 
 PAGE = """<!doctype html><html><head><style>.x{}</style></head><body>

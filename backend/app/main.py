@@ -5,15 +5,16 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import auth, games, leagues, partners, profile
 from .config import Settings
-from .deps import RateLimiter
 from .db import init_db, make_engine, session_factory
+from .deps import RateLimiter
 from .registry import load_registry
+from .security import BodyLimit, SecurityHeaders, client_ip
 
 log = logging.getLogger("arcadia")
 
@@ -37,10 +38,15 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
         yield
         engine.dispose()
 
-    app = FastAPI(title="Arcadia API", lifespan=lifespan)
+    prod = settings.env == "prod"
+    # FastAPI's interactive docs list every route; keep them for development only.
+    app = FastAPI(title="Arcadia API", lifespan=lifespan, docs_url=None if prod else "/docs", redoc_url=None if prod else "/redoc", openapi_url=None if prod else "/openapi.json")
+    app.add_middleware(BodyLimit, limit=settings.max_body_bytes)
+    app.add_middleware(SecurityHeaders)  # added last, so it is outermost and also covers the size-limit refusals
     app.state.settings = settings
     app.state.Session = session_factory(engine)
     app.state.engine = engine
+    app.state.limiters = {}
     app.state.guest_limiter = RateLimiter(settings.guest_limit_per_hour)
     app.state.registry = load_registry(settings.games_dir, strict=settings.strict_registry)
     app.state.verify_google = google_verifier or (lambda token: auth.verify_google_token(token, settings.google_client_id))
@@ -48,6 +54,11 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
     @app.get("/api/health")
     def health():
         return {"ok": True, "env": settings.env, "games": sorted(app.state.registry.games), "gameErrors": app.state.registry.errors if settings.env != "prod" else {}}
+
+    @app.get("/api/client-ip")
+    def whoami_ip(request: Request):
+        """What address this server sees for the caller, and how it worked it out. For checking ARCADIA_PROXY_HOPS after a deploy."""
+        return {"ip": client_ip(request, settings.proxy_hops), "hops": settings.proxy_hops, "forwardedEntries": len([p for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()])}
 
     for r in (auth.router, games.router, partners.router, leagues.router, profile.router):
         app.include_router(r)

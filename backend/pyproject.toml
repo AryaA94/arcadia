@@ -1,3 +1,20 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 160
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+# E/F: errors and unused code. I: import order. B: likely bugs. S: security checks. UP: outdated syntax.
+select = ["E", "F", "I", "B", "S", "UP"]
+ignore = ["S101", "E501"]  # assert is fine in tests; long lines are not enforced
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S311", "B011"]
+"tools/*" = ["S608"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]  # Depends(...) as a default argument is how FastAPI declares dependencies

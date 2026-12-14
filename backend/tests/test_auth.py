@@ -1,9 +1,9 @@
 import pytest
+from conftest import fake_google, make_settings
 from fastapi.testclient import TestClient
 
 from app.config import Settings, UnsafeDatabase
 from app.main import create_app
-from conftest import fake_google, make_settings
 
 
 def test_dev_login_and_me(client):

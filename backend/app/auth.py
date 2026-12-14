@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -12,7 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from .db import ArcadeRun, GameSession, LoginSession, Score, User
-from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, new_token, session_user
+from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, new_token, rate_limit, session_user
+from .security import client_ip
 
 router = APIRouter(prefix="/api")
 
@@ -84,7 +85,7 @@ def merge_guest(s, guest: User, into: User) -> None:
 
 def _sign_in(request: Request, response: Response, sub: str, email: str, name: str | None, picture: str | None) -> dict:
     Session = request.app.state.Session
-    raw, now = new_token(), datetime.now(timezone.utc)
+    raw, now = new_token(), datetime.now(UTC)
     guest = session_user(request)
     guest = guest if guest is not None and guest.is_guest else None
     for attempt in (1, 2):  # a first sign-in from two tabs can collide on the unique id
@@ -97,6 +98,8 @@ def _sign_in(request: Request, response: Response, sub: str, email: str, name: s
                     user = g
                     user.google_sub, user.is_guest = sub, False
                     user.email, user.name, user.picture, user.last_login_at = email, name, picture, now
+                    for old in s.scalars(select(LoginSession).where(LoginSession.user_id == user.id)):
+                        s.delete(old)  # the guest cookie stops working: signing in issues a fresh token
                 elif user is None:
                     user = User(google_sub=sub, email=email, name=name, picture=picture)
                     s.add(user)
@@ -123,7 +126,7 @@ def auth_config(request: Request):
     return {"googleClientId": st.google_client_id, "devLogin": bool(st.dev_login)}
 
 
-@router.post("/auth/google")
+@router.post("/auth/google", dependencies=[Depends(rate_limit("google", 30, 600, by="ip"))])
 def google_sign_in(body: CredentialIn, request: Request, response: Response):
     check_origin(request)
     st = request.app.state.settings
@@ -132,7 +135,7 @@ def google_sign_in(body: CredentialIn, request: Request, response: Response):
     try:
         claims = request.app.state.verify_google(body.credential)
     except Exception:
-        raise HTTPException(401, "couldn't verify that Google sign-in")
+        raise HTTPException(401, "couldn't verify that Google sign-in") from None
     sub, email = str(claims.get("sub") or ""), str(claims.get("email") or "")
     if not sub or not email or claims.get("email_verified") is False:
         raise HTTPException(401, "couldn't verify that Google sign-in")
@@ -157,11 +160,11 @@ def guest_sign_in(request: Request, response: Response):
     existing = session_user(request)
     if existing is not None:
         return {"user": user_json(existing)}
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request, request.app.state.settings.proxy_hops)
     if not request.app.state.guest_limiter.allow(ip):
         raise HTTPException(429, "too many new guests from this connection; try again later or sign in")
     tag = secrets.token_hex(8)
-    raw, now = new_token(), datetime.now(timezone.utc)
+    raw, now = new_token(), datetime.now(UTC)
     with request.app.state.Session() as s, s.begin():
         user = User(google_sub=f"guest:{tag}", email=f"guest-{tag}@guest.invalid", name=f"Guest {secrets.randbelow(9000) + 1000}", is_guest=True)
         s.add(user)
@@ -179,6 +182,18 @@ def sign_out(request: Request, response: Response):
     if raw:
         with request.app.state.Session() as s, s.begin():
             for row in s.scalars(select(LoginSession).where(LoginSession.token_hash == hash_token(raw))):
+                s.delete(row)
+    response.delete_cookie(COOKIE, path="/")
+    return {"ok": True}
+
+
+@router.post("/auth/logout-all")
+def sign_out_everywhere(request: Request, response: Response, user: User = Depends(current_user)):
+    """End every login this player has, on every device, including this one."""
+    check_origin(request)
+    if user is not None:
+        with request.app.state.Session() as s, s.begin():
+            for row in s.scalars(select(LoginSession).where(LoginSession.user_id == user.id)):
                 s.delete(row)
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}

@@ -1,15 +1,15 @@
 """Playing without an account, and what happens to those plays when the person signs in."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from conftest import fake_google, make_settings
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.config import Settings, UnsafeDatabase
 from app.db import ArcadeRun, GameSession, LoginSession, Score, User
 from app.main import create_app
-from conftest import fake_google, make_settings
 from tools.prune_guests import prune
 
 DAY = date(2026, 12, 1)
@@ -129,7 +129,7 @@ def test_guest_scores_never_reach_a_league(client, app):
 
 
 def test_prune_removes_only_idle_guests(client, app):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     old = now - timedelta(days=90)
     with app.state.Session() as s, s.begin():
         def user(tag, guest, created):
