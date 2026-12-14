@@ -6,6 +6,38 @@
   "cadence": "daily",
   "cover": "cover.svg",
   "minSeconds": 20,
-  "capabilities": ["wasm", "fonts"],
-  "score": { "mode": "linear", "min": 0, "max": 700, "label": "points", "higherIsBetter": true }
+  "capabilities": [
+    "wasm",
+    "fonts"
+  ],
+  "score": {
+    "mode": "linear",
+    "min": 0,
+    "max": 700,
+    "label": "points",
+    "higherIsBetter": true
+  },
+  "description": "A daily ocean-dive quiz for electrical and computer engineering. You pilot an ROV down its cable: rarer, more exact answers take you deeper. Each day brings a new dive of seven prompts; you can also practise a course dive or a precision dive. The core is C++20 compiled to WebAssembly. Scores come from the browser, so they are marked unverified.",
+  "genres": [
+    "trivia",
+    "puzzle"
+  ],
+  "tags": [
+    "engineering",
+    "electronics",
+    "ocean"
+  ],
+  "features": [
+    "single-player",
+    "daily-challenge",
+    "sound",
+    "touch-friendly"
+  ],
+  "developer": {
+    "name": "AryaA94",
+    "url": "https://github.com/AryaA94"
+  },
+  "releaseDate": "2026-10-24",
+  "featured": true,
+  "banner": "banner.svg"
 }

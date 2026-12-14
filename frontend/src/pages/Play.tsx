@@ -24,11 +24,11 @@ export function Play() {
     return loading ? <p className="text-dim">Loading…</p> : (
       <div>
         <p className="mb-3">There's no game called "{key}".</p>
-        <Link to="/" className="btn">Back to Today</Link>
+        <Link to="/" className="btn">Back to the store</Link>
       </div>
     );
   }
-  const back = game.cadence === "daily" ? { to: "/", label: "Today" } : { to: "/arcade", label: "Arcade" };
+  const back = game.cadence === "daily" ? { to: "/today", label: "Today" } : { to: "/arcade", label: "Arcade" };
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <Link to={back.to} className="inline-flex min-h-10 w-fit items-center gap-2 text-sm text-dim no-underline hover:text-ink">

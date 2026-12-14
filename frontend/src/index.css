@@ -65,6 +65,8 @@
   .field:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgba(26, 125, 255, 0.25); }
 
   .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.55rem; line-height: 22px; font-size: 12px; font-weight: 600; border-radius: 6px; backdrop-filter: blur(6px); }
+  .chip-plain { background: var(--color-raised); color: var(--color-ink); border: 1px solid var(--color-line-strong); }
+  .chip-plain:hover { background: var(--color-line); }
   .chip-verified { background: rgba(82, 199, 142, 0.14); color: var(--color-ok); border: 1px solid rgba(82, 199, 142, 0.35); }
   .chip-unverified { background: rgba(227, 167, 59, 0.12); color: var(--color-amber); border: 1px dashed rgba(227, 167, 59, 0.6); }
 

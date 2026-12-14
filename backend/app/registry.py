@@ -13,6 +13,7 @@ import re
 import sys
 import types
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 from .scoring import ScoreRuleError, validate_rule
@@ -25,6 +26,12 @@ VERIFIED_FUNCTIONS = ("new_game", "view", "act", "result")
 COVER_EXTENSIONS = (".svg", ".png", ".jpg", ".jpeg", ".webp")
 # What a sandboxed game may ask for beyond plain scripts: compile WebAssembly, load Google Fonts. Nothing else.
 CAPABILITIES = ("wasm", "fonts")
+# What a game can say it supports. A fixed list, so the store's filters stay meaningful.
+FEATURES = ("single-player", "multiplayer", "daily-challenge", "touch-friendly", "keyboard", "sound")
+# Genres come from games/genres.json ({"puzzle": "Puzzle", ...}); a manifest may only use ids listed there.
+DEFAULT_GENRES = {"puzzle": "Puzzle", "trivia": "Trivia", "arcade": "Arcade", "action": "Action", "strategy": "Strategy", "casual": "Casual"}
+IMAGE_EXTENSIONS = COVER_EXTENSIONS
+TAG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,23}$")
 
 
 class RegistryError(ValueError):
@@ -44,6 +51,16 @@ class GameDef:
     min_seconds: float = 0.0  # sandboxed games: fastest believable play
     capabilities: tuple[str, ...] = ()  # sandboxed games: extra things the page's CSP lets it do
     url: str | None = None  # external games: where the game lives
+    description: str = ""  # the long text on the game's page
+    genres: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+    features: tuple[str, ...] = ()
+    developer: dict = field(default_factory=dict, compare=False)  # {"name": ..., "url": ...}
+    version: str | None = None
+    release_date: date | None = None
+    banner: str | None = None  # wide artwork for the store's carousel
+    screenshots: tuple[str, ...] = ()
+    featured: bool = False  # the author's wish; an admin can override it at runtime
     module: types.ModuleType | None = field(default=None, compare=False, repr=False)
 
     @property
@@ -54,6 +71,30 @@ class GameDef:
     @property
     def external(self) -> bool:
         return self.type == "external"
+
+    @property
+    def images(self) -> tuple[str, ...]:
+        """Every image file the hub may serve for a game that isn't a sandboxed page."""
+        return (self.cover, *( [self.banner] if self.banner else [] ), *self.screenshots)
+
+    def file_url(self, name: str) -> str:
+        return f"/api/game-files/{self.key}/{name}"
+
+    def meta(self) -> dict:
+        """Everything the store shows about a game that doesn't change while the server runs."""
+        return {
+            **self.public(),
+            "description": self.description,
+            "genres": list(self.genres),
+            "tags": list(self.tags),
+            "features": list(self.features),
+            "developer": self.developer or None,
+            "version": self.version,
+            "releaseDate": self.release_date.isoformat() if self.release_date else None,
+            "banner": self.file_url(self.banner) if self.banner else None,
+            "screenshots": [self.file_url(s) for s in self.screenshots],
+            "external": self.external,
+        }
 
     def public(self) -> dict:
         return {
@@ -84,7 +125,8 @@ def _load_server_module(key: str, folder: Path) -> types.ModuleType:
     return importlib.import_module(f"{pkg_name}.server")
 
 
-def load_game(folder: Path) -> GameDef:
+def load_game(folder: Path, genres: dict[str, str] | None = None) -> GameDef:
+    genres = DEFAULT_GENRES if genres is None else genres
     manifest_path = folder / "manifest.json"
     if not manifest_path.is_file():
         raise RegistryError("no manifest.json")
@@ -123,6 +165,7 @@ def load_game(folder: Path) -> GameDef:
             raise RegistryError("external games need a \"url\" that starts with https://")
     elif url is not None:
         raise RegistryError("\"url\" only applies to external games")
+    meta = _read_store_fields(m, folder, genres)
     module = None
     if m["type"] == "verified":
         if not (folder / "server.py").is_file():
@@ -135,14 +178,74 @@ def load_game(folder: Path) -> GameDef:
         raise RegistryError("sandboxed games need index.html")
     return GameDef(
         key=key, name=str(m["name"]), tagline=str(m.get("tagline", "")), type=m["type"], cadence=m["cadence"],
-        cover=cover, score=m["score"], folder=folder, min_seconds=float(m.get("minSeconds", 0)), capabilities=tuple(dict.fromkeys(caps)), url=url, module=module,
+        cover=cover, score=m["score"], folder=folder, min_seconds=float(m.get("minSeconds", 0)), capabilities=tuple(dict.fromkeys(caps)), url=url, module=module, **meta,
     )
 
 
+def _image(folder: Path, name: object, what: str) -> str:
+    if not isinstance(name, str) or "/" in name or ".." in name or not name.lower().endswith(IMAGE_EXTENSIONS) or not (folder / name).is_file():
+        raise RegistryError(f"{what} '{name}' must be an image file in the game's folder")
+    return name
+
+
+def _read_store_fields(m: dict, folder: Path, genres: dict[str, str]) -> dict:
+    """The optional store information in a manifest. Every field has a check, so a typo is an error, not a blank page."""
+    out: dict = {}
+    desc = m.get("description", "")
+    if not isinstance(desc, str) or len(desc) > 3000:
+        raise RegistryError("description must be text of at most 3000 characters")
+    out["description"] = desc.strip()
+    g = m.get("genres", [])
+    if not isinstance(g, list) or len(g) > 3 or any(x not in genres for x in g):
+        raise RegistryError(f"genres must be up to 3 of {sorted(genres)}")
+    out["genres"] = tuple(dict.fromkeys(g))
+    t = m.get("tags", [])
+    if not isinstance(t, list) or len(t) > 8 or any(not isinstance(x, str) or not TAG_RE.match(x) for x in t):
+        raise RegistryError("tags must be up to 8 short lowercase words (letters, digits, dashes)")
+    out["tags"] = tuple(dict.fromkeys(t))
+    f = m.get("features", [])
+    if not isinstance(f, list) or any(x not in FEATURES for x in f):
+        raise RegistryError(f"features must be a list drawn from {FEATURES}")
+    out["features"] = tuple(dict.fromkeys(f))
+    dev = m.get("developer", {})
+    if not isinstance(dev, dict) or set(dev) - {"name", "url"} or (dev and not isinstance(dev.get("name"), str)):
+        raise RegistryError('developer must look like {"name": "...", "url": "https://..."}')
+    if dev.get("url") is not None and not (isinstance(dev["url"], str) and dev["url"].startswith("https://")):
+        raise RegistryError("developer url must start with https://")
+    out["developer"] = {k: str(v)[:80 if k == "name" else 200] for k, v in dev.items()}
+    v = m.get("version")
+    if v is not None and not (isinstance(v, str) and 0 < len(v) <= 20):
+        raise RegistryError("version must be a short text such as \"1.2.0\"")
+    out["version"] = v
+    rd = m.get("releaseDate")
+    try:
+        out["release_date"] = date.fromisoformat(rd) if rd is not None else None
+    except (TypeError, ValueError):
+        raise RegistryError("releaseDate must be a date like 2026-12-31") from None
+    out["banner"] = _image(folder, m["banner"], "banner") if m.get("banner") is not None else None
+    shots = m.get("screenshots", [])
+    if not isinstance(shots, list) or len(shots) > 8:
+        raise RegistryError("screenshots must be a list of up to 8 image files")
+    out["screenshots"] = tuple(_image(folder, s, "screenshot") for s in shots)
+    if not isinstance(m.get("featured", False), bool):
+        raise RegistryError("featured must be true or false")
+    out["featured"] = bool(m.get("featured", False))
+    return out
+
+
+def _read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text()) if path.is_file() else default
+    except json.JSONDecodeError as e:
+        raise RegistryError(f"{path.name} is not valid JSON: {e}") from None
+
+
 class Registry:
-    def __init__(self, games: dict[str, GameDef], errors: dict[str, str]):
+    def __init__(self, games: dict[str, GameDef], errors: dict[str, str], genres: dict[str, str] | None = None, collections: list[dict] | None = None):
         self.games = games
         self.errors = errors
+        self.genres = genres if genres is not None else dict(DEFAULT_GENRES)
+        self.collections = collections or []
 
     def get(self, key: str) -> GameDef | None:
         return self.games.get(key)
@@ -154,13 +257,33 @@ class Registry:
 def load_registry(games_dir: Path, strict: bool = False) -> Registry:
     games: dict[str, GameDef] = {}
     errors: dict[str, str] = {}
+    genres = _read_json(games_dir / "genres.json", dict(DEFAULT_GENRES))
+    if not isinstance(genres, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in genres.items()):
+        raise RegistryError('games/genres.json must look like {"puzzle": "Puzzle"}')
+    collections = _read_collections(_read_json(games_dir / "collections.json", []))
     if games_dir.is_dir():
         for folder in sorted(p for p in games_dir.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))):
             try:
-                games[folder.name] = load_game(folder)
+                games[folder.name] = load_game(folder, genres)
             except Exception as e:  # a broken game must not take the hub down
                 errors[folder.name] = f"{type(e).__name__}: {e}"
                 log.error("skipping game '%s': %s", folder.name, errors[folder.name])
     if strict and errors:
         raise RegistryError("; ".join(f"{k}: {v}" for k, v in errors.items()))
-    return Registry(games, errors)
+    return Registry(games, errors, genres, collections)
+
+
+def _read_collections(raw) -> list[dict]:
+    """Curated shelves from games/collections.json: [{"id", "name", "description", "games": [...]}] or a "match" rule."""
+    if not isinstance(raw, list):
+        raise RegistryError("collections.json must be a list")
+    out = []
+    for c in raw:
+        if not isinstance(c, dict) or not isinstance(c.get("id"), str) or not isinstance(c.get("name"), str):
+            raise RegistryError('each collection needs an "id" and a "name"')
+        match = c.get("match", {})
+        games = c.get("games", [])
+        if not isinstance(games, list) or not isinstance(match, dict) or set(match) - {"cadence", "type", "genre", "feature", "verified"}:
+            raise RegistryError(f"collection '{c['id']}': \"games\" is a list of keys; \"match\" may use cadence, type, genre, feature, verified")
+        out.append({"id": c["id"], "name": c["name"], "description": str(c.get("description", "")), "games": [str(g) for g in games], "match": match})
+    return out

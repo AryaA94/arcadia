@@ -99,6 +99,7 @@ class Score(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "game_key", "play_key", name="uq_one_score_per_play"),
         Index("ix_scores_verified_day", "verified", "played_on"),
+        Index("ix_scores_game_created", "game_key", "created_at"),  # the store's popularity and trending counts
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -159,6 +160,45 @@ class Friendship(Base):
     addressee_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     accepted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Favorite(Base):
+    """A game a player starred. Shown in their library and as a filter in the store."""
+
+    __tablename__ = "favorites"
+    __table_args__ = (UniqueConstraint("user_id", "game_key", name="uq_favorite"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    game_key: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Launch(Base):
+    """A player opening a game that lives on its own site. (Hub-run games record their plays in game_sessions and arcade_runs.)"""
+
+    __tablename__ = "launches"
+    __table_args__ = (Index("ix_launches_user_at", "user_id", "at"), Index("ix_launches_game_at", "game_key", "at"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    game_key: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class GameOverride(Base):
+    """What an admin has switched at runtime for one game: hidden from players, or pinned to the store's carousel.
+
+    Everything else about a game (name, artwork, text, scoring) lives in its manifest in the repository.
+    """
+
+    __tablename__ = "game_overrides"
+
+    game_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=expression.true())
+    featured: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # None = follow the manifest
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
 class Block(Base):

@@ -12,7 +12,9 @@ interface AdminReport { id: number; targetType: string; targetId: number; target
 interface AdminScore { id: number; userId: number; player: string; game: string; playedOn: string; raw: number; points: number; verified: boolean; invalidated: boolean; invalidatedReason: string | null }
 interface AuditRow { id: number; at: string; actor: string | null; action: string; targetType: string | null; targetId: number | null; details: Record<string, unknown> }
 
-const TABS = ["Reports", "Users", "Scores", "Audit"] as const;
+interface AdminGame { key: string; name: string; type: string; cadence: string; enabled: boolean; featured: boolean; featuredOverride: boolean | null; manifestFeatured: boolean; plays: number; plays7: number; plays30: number; players: number; launches30: number; favorites: number }
+
+const TABS = ["Reports", "Users", "Scores", "Games", "Audit"] as const;
 type Tab = (typeof TABS)[number];
 const day = (iso: string) => iso.slice(0, 10);
 
@@ -173,6 +175,37 @@ function Scores() {
   );
 }
 
+function Games() {
+  const { data, reload, error } = useFetch(() => api<{ items: AdminGame[]; errors: Record<string, string> }>("/api/admin/games"), []);
+  const act = useAction(reload);
+  const patch = (key: string, body: Record<string, unknown>) => act.run(() => api(`/api/admin/games/${key}`, { method: "PATCH", body }));
+  return (
+    <section className="flex flex-col gap-3" aria-label="Games">
+      <p className="text-sm text-dim">Names, art and descriptions come from each game's folder in the repository. Here you can hide a game from players or pin it to the store's carousel. Hidden games keep their scores.</p>
+      {error && <p className="text-fault">{error}</p>}
+      {data && Object.keys(data.errors).length > 0 && (
+        <div role="alert" className="card p-3 text-sm text-amber">Skipped games: {Object.entries(data.errors).map(([k, v]) => `${k} (${v})`).join("; ")}</div>
+      )}
+      <ul className="flex flex-col gap-2">
+        {data?.items.map((g) => (
+          <li key={g.key} className={`card flex flex-wrap items-center gap-3 p-3 ${g.enabled ? "" : "opacity-70"}`}>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{g.name} <span className="text-sm font-normal text-dim">{g.key} · {g.type} · {g.cadence}</span> {!g.enabled && <span className="text-sm text-fault">hidden</span>}</p>
+              <p className="text-sm text-dim">
+                {g.plays} finished plays ({g.plays7} in 7 days, {g.plays30} in 30) · {g.players} players · {g.launches30} opens in 30 days · {g.favorites} favorites
+              </p>
+            </div>
+            <button className="btn btn-quiet" aria-pressed={g.featured} onClick={() => patch(g.key, { featured: !g.featured })}>{g.featured ? "Unpin from carousel" : "Pin to carousel"}</button>
+            {g.featuredOverride !== null && <button className="btn btn-quiet" onClick={() => patch(g.key, { clearFeatured: true })}>Use manifest ({g.manifestFeatured ? "pinned" : "not pinned"})</button>}
+            <button className={`btn btn-quiet ${g.enabled ? "text-fault" : ""}`} onClick={() => patch(g.key, { enabled: !g.enabled })}>{g.enabled ? "Hide from players" : "Show to players"}</button>
+          </li>
+        ))}
+      </ul>
+      {act.error && <p role="alert" className="text-fault">{act.error}</p>}
+    </section>
+  );
+}
+
 function Audit() {
   const [page, setPage] = useState(1);
   const { data, error } = useFetch(() => api<Page<AuditRow>>(`/api/admin/audit?page=${page}`), [page]);
@@ -207,7 +240,7 @@ export function Admin() {
       <div className="flex flex-col gap-3">
         <h1 className="page-title">Admin</h1>
         <p className="text-dim">This area is for administrators.</p>
-        <Link to="/" className="btn w-fit no-underline">Back to Today</Link>
+        <Link to="/" className="btn w-fit no-underline">Back to the store</Link>
       </div>
     );
   }
@@ -234,6 +267,7 @@ export function Admin() {
       {tab === "Reports" && <Reports />}
       {tab === "Users" && <Users />}
       {tab === "Scores" && <Scores />}
+      {tab === "Games" && <Games />}
       {tab === "Audit" && <Audit />}
     </div>
   );

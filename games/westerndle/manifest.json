@@ -6,5 +6,38 @@
   "url": "https://westerndle.onrender.com",
   "cadence": "daily",
   "cover": "cover.svg",
-  "score": { "mode": "linear", "min": 0, "max": 7, "label": "points", "higherIsBetter": true }
+  "score": {
+    "mode": "linear",
+    "min": 0,
+    "max": 7,
+    "label": "points",
+    "higherIsBetter": true
+  },
+  "description": "A daily Wordle-style game for guessing Western University buildings. You get seven tries; each guess tells you how close you are. The score counts how few guesses you needed. It runs on its own website, and your result is sent to Arcadia when the game ends.",
+  "genres": [
+    "puzzle",
+    "trivia"
+  ],
+  "tags": [
+    "campus",
+    "guessing",
+    "western-university"
+  ],
+  "features": [
+    "single-player",
+    "daily-challenge",
+    "touch-friendly",
+    "keyboard"
+  ],
+  "developer": {
+    "name": "AryaA94",
+    "url": "https://github.com/AryaA94"
+  },
+  "releaseDate": "2026-11-17",
+  "featured": true,
+  "banner": "banner.svg",
+  "screenshots": [
+    "screenshot-1.jpg",
+    "screenshot-2.jpg"
+  ]
 }

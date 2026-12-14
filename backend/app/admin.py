@@ -14,8 +14,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 
 from .audit import audit
-from .db import AuditLog, LoginSession, Report, Score, User
+from .db import AuditLog, Favorite, GameOverride, Launch, LoginSession, Report, Score, User
 from .deps import is_admin, rate_limit, require_admin, require_fresh_admin
+from .overrides import forget_overrides, is_featured, load_overrides
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(rate_limit("admin", 600))])
 
@@ -216,3 +217,71 @@ def list_audit(request: Request, action: str | None = None, page: int = 1, limit
 
         return paged(s, query, select(func.count(AuditLog.id)).where(*cond), page, limit, row)
 
+
+
+# --- games ----------------------------------------------------------------------------------------------------------
+
+
+@router.get("/games")
+def admin_games(request: Request, admin: User = Depends(require_admin)):
+    """Every game in the registry (hidden ones too) with what an admin can switch and how much it is played."""
+    now = datetime.now(UTC)
+    overrides = load_overrides(request)
+    with request.app.state.Session() as s:
+        def counts(model, col, days=None):
+            q = select(model.game_key, func.count())
+            if model is Score:
+                q = q.where(Score.invalidated_at.is_(None))
+            if days:
+                q = q.where(col >= now - timedelta(days=days))
+            return dict(s.execute(q.group_by(model.game_key)).all())
+
+        plays, plays7, plays30 = counts(Score, Score.created_at), counts(Score, Score.created_at, 7), counts(Score, Score.created_at, 30)
+        launches, favorites = counts(Launch, Launch.at, 30), counts(Favorite, Favorite.created_at)
+        players = dict(s.execute(select(Score.game_key, func.count(func.distinct(Score.user_id))).where(Score.invalidated_at.is_(None)).group_by(Score.game_key)).all())
+    items = []
+    for g in request.app.state.registry.all():
+        o = overrides.get(g.key)
+        items.append({
+            "key": g.key, "name": g.name, "type": g.type, "cadence": g.cadence, "verified": g.verified,
+            "enabled": o is None or o.enabled, "featured": is_featured(request, g), "featuredOverride": None if o is None else o.featured,
+            "manifestFeatured": g.featured,
+            "plays": plays.get(g.key, 0), "plays7": plays7.get(g.key, 0), "plays30": plays30.get(g.key, 0), "players": players.get(g.key, 0),
+            "launches30": launches.get(g.key, 0), "favorites": favorites.get(g.key, 0),
+        })
+    return {"items": items, "errors": request.app.state.registry.errors}
+
+
+class GamePatch(BaseModel):
+    enabled: bool | None = None
+    featured: bool | None = None
+    clearFeatured: bool = False  # go back to what the game's manifest says
+
+
+@router.patch("/games/{key}")
+def patch_game(key: str, body: GamePatch, request: Request, admin: User = Depends(require_admin)):
+    game = request.app.state.registry.get(key)
+    if game is None:
+        raise HTTPException(404, "no such game")
+    if body.enabled is None and body.featured is None and not body.clearFeatured:
+        raise HTTPException(422, "nothing to change")
+    with request.app.state.Session() as s, s.begin():
+        o = s.get(GameOverride, key)
+        if o is None:
+            o = GameOverride(game_key=key, enabled=True, featured=None)
+            s.add(o)
+        changes = {}
+        if body.enabled is not None and body.enabled != o.enabled:
+            o.enabled = body.enabled
+            changes["enabled"] = body.enabled
+        if body.clearFeatured and o.featured is not None:
+            o.featured = None
+            changes["featured"] = "manifest"
+        elif body.featured is not None and body.featured != o.featured:
+            o.featured = body.featured
+            changes["featured"] = body.featured
+        o.updated_at, o.updated_by = datetime.now(UTC), admin.id
+        if changes:
+            audit(s, admin, "game.update", "game", None, game=key, **changes)
+    forget_overrides(request)
+    return {"key": key, "enabled": o.enabled, "featured": is_featured(request, game)}

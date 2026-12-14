@@ -5,5 +5,35 @@
   "type": "verified",
   "cadence": "daily",
   "cover": "cover.svg",
-  "score": { "mode": "linear", "min": 0, "max": 7, "label": "points", "higherIsBetter": true }
+  "score": {
+    "mode": "linear",
+    "min": 0,
+    "max": 7,
+    "label": "points",
+    "higherIsBetter": true
+  },
+  "description": "A small test game: find the secret number from 1 to 100 in seven guesses. The server holds the number and works out the score, so results are verified. It exists to prove the verified path end to end.",
+  "genres": [
+    "puzzle",
+    "casual"
+  ],
+  "tags": [
+    "test-game",
+    "numbers"
+  ],
+  "features": [
+    "single-player",
+    "daily-challenge",
+    "keyboard",
+    "touch-friendly"
+  ],
+  "developer": {
+    "name": "AryaA94",
+    "url": "https://github.com/AryaA94"
+  },
+  "releaseDate": "2026-12-12",
+  "banner": "banner.svg",
+  "screenshots": [
+    "screenshot-1.png"
+  ]
 }

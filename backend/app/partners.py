@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .db import Score, User
+from .db import Launch, Score, User
 from .deps import rate_limit, require_user, today
 from .games import get_game
 from .scoring import raw_range, to_points
@@ -69,6 +69,8 @@ def launch(key: str, request: Request, user: User = Depends(require_user)):
     """Where to send this player to play a partner game, with their sign-in for it attached."""
     game = get_game(request, key, kind="external")
     token = make_token(request.app.state.settings.secret, user.id, game.key)
+    with request.app.state.Session() as s, s.begin():
+        s.add(Launch(user_id=user.id, game_key=game.key))  # so the game shows under "recently played" even before a score arrives
     return {"url": with_token(game.url, token)}
 
 

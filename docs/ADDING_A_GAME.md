@@ -17,7 +17,37 @@ and the frontend finds verified-game screens by the pattern `games/*/ui/index.ts
 }
 ```
 
-(No comments in the real file.) A bad manifest doesn't take the hub down: that game is skipped, and `/api/health`
+(No comments in the real file.)
+
+### Store information (all optional)
+
+These fill the store, the game's page and the search. Every one is checked when the hub starts; a typo makes the game
+fail to load with a clear message instead of showing a blank page.
+
+```json
+{
+  "description": "Long text for the game's page (max 3000 characters).",
+  "genres": ["puzzle", "trivia"],          // up to 3 ids from games/genres.json
+  "tags": ["campus", "daily"],             // up to 8 lowercase words
+  "features": ["single-player", "daily-challenge", "touch-friendly"],  // single-player, multiplayer, daily-challenge, touch-friendly, keyboard, sound
+  "developer": { "name": "You", "url": "https://example.com" },       // url must be https
+  "version": "1.0.0",
+  "releaseDate": "2026-12-31",
+  "banner": "banner.svg",                  // wide art (about 1280x540) for the carousel and game page. Art only: the page draws the title over it
+  "screenshots": ["screenshot-1.png"],     // up to 8 images in the folder
+  "featured": true                         // wants a place in the carousel; an administrator can override it
+}
+```
+
+Only use true information: real screenshots of the running game, the real release date. Fields you leave out are simply
+not shown (there are no placeholder screenshots or invented ratings). Images must be listed here to be served; other files
+in a verified or partner game's folder are never public. `games/genres.json` is the list of genres
+(`{"puzzle": "Puzzle", ...}`) and `games/collections.json` defines the store's shelves, either by rule
+(`{"id": "daily", "name": "Daily challenges", "match": {"cadence": "daily"}}`; `match` takes `cadence`, `type`, `genre`,
+`feature`, `verified`) or by list (`"games": ["a", "b"]`).
+
+Names, art and text live in the repository, so they are versioned and survive redeploys (Render's disk is wiped on every
+deploy). The admin area (`/admin`, Games) only switches runtime state: hide a game from players, or pin it to the carousel. A bad manifest doesn't take the hub down: that game is skipped, and `/api/health`
 lists the reason under `gameErrors` in dev.
 
 ### Score conversion to 0-100

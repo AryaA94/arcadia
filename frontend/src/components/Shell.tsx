@@ -1,12 +1,13 @@
-import { CalendarDays, Gamepad2, Search, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { CalendarDays, Gamepad2, Search, Store, Trophy, UserRound, Users, type LucideIcon } from "lucide-react";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../useAuth";
 import { useGames } from "../useGames";
 import { Avatar } from "./Avatar";
 import { SocialPanel } from "./SocialPanel";
 
 export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
-  { to: "/", label: "Today", Icon: CalendarDays, end: true },
+  { to: "/", label: "Store", Icon: Store, end: true },
+  { to: "/today", label: "Today", Icon: CalendarDays },
   { to: "/arcade", label: "Arcade", Icon: Gamepad2 },
   { to: "/league", label: "League", Icon: Trophy },
   { to: "/friends", label: "Friends", Icon: Users },
@@ -25,13 +26,29 @@ function Wordmark() {
   );
 }
 
+/** Store pages search the whole catalogue (the address keeps the words); Today and Arcade just narrow what's on screen. */
+const STORE_PATHS = ["/", "/browse", "/library"];
+
 function SearchBox({ className = "" }: { className?: string }) {
   const { query, setQuery } = useGames();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const storeSearch = STORE_PATHS.includes(pathname) || pathname.startsWith("/game/");
+  const value = storeSearch ? params.get("q") ?? "" : query;
+  const change = (v: string) => {
+    if (!storeSearch) return setQuery(v);
+    const next = new URLSearchParams(pathname === "/browse" ? params : undefined);
+    if (v) next.set("q", v);
+    else next.delete("q");
+    next.delete("page");
+    navigate({ pathname: "/browse", search: next.toString() ? `?${next}` : "" }, { replace: pathname === "/browse" });
+  };
   return (
     <label className={`relative block ${className}`}>
       <span className="sr-only">Search games</span>
       <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-dim" />
-      <input type="search" className="field !min-h-10 !pl-10" placeholder="Search games" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input type="search" className="field !min-h-10 !pl-10" placeholder="Search games" value={value} onChange={(e) => change(e.target.value)} />
     </label>
   );
 }
@@ -50,7 +67,7 @@ function Account() {
 
 export function Shell() {
   const { pathname } = useLocation();
-  const searchable = pathname === "/" || pathname === "/arcade";
+  const searchable = [...STORE_PATHS, "/today", "/arcade"].includes(pathname) || pathname.startsWith("/game/");
   return (
     <div className="flex min-h-screen">
       {/* Desktop: side navigation */}
@@ -94,7 +111,7 @@ export function Shell() {
       </div>
 
       {/* Mobile: tabs at the thumb */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {TABS.map(({ to, label, Icon, end }) => (
           <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium no-underline ${isActive ? "text-ink" : "text-dim"}`}>
             <Icon size={21} aria-hidden="true" />

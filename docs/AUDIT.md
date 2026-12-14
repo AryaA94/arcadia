@@ -9,7 +9,8 @@ finding marked **read** comes from reading the code. Findings marked **unverifie
 |---|---|
 | 1. Hardening (H1, H2, H3, H6, M3, M4) | **Done**: security headers, 64 KB body limit, rate limits on sign-in, codes, runs, scores and launches, client address counted from the right of `X-Forwarded-For`, "sign out everywhere", the guest cookie retired at sign-in, ruff and eslint in CI, an e2e runner (`make e2e`) and an e2e CI job. |
 | 2. Roles and safety (H4, H5) | **Done**: roles from `ARCADIA_ADMIN_EMAILS`, suspensions, audit log, blocking, reporting, score invalidation, admin area (`/admin`), account export and deletion. Migration `0002` only adds tables and columns. |
-| 3-8 | Not started. |
+| 3. Catalog and store (M6) | **Done**: richer manifests, `/api/catalog` (search, genre/feature/type/cadence filters, sorting, pagination, facets), `/api/store` (carousel, recently added, popular, trending, recommended, recently played, collections), game pages with similar games, favorites, library (continue playing, recent, favorites, history), admin game switches (hide, pin) with audit rows. Migration `0003` only adds. Popular and trending are counted from real plays; there is no leaderboard or achievement section on game pages yet (steps 4-5). |
+| 4-8 | Not started. |
 
 Not done from step 1/2 and still open: the one-time launch token exchange (M1), partner-key rotation tooling (M2),
 Westerndle's own security headers and rate limits (M7), backups (M8), scheduled guest cleanup (M9). The `/api/client-ip`
@@ -92,10 +93,10 @@ No exploitable code-level critical issue found in what exists today. That is par
 
 | Spec area | State |
 |---|---|
-| Store home (carousel, trending, recommended, collections) | Missing. Today/Arcade lists exist. Needs catalog metadata (M6) first. |
-| Game pages (art, screenshots, stats, leaderboard, achievements, similar, favorite) | Only a Play page. |
-| Library (recent, favorites, history, continue) | Missing. History is derivable from `scores` and `arcade_runs`; favorites need a table. |
-| Search and filters | Client-side title filter only. |
+| Store home (carousel, trending, recommended, collections) | **Done** (step 3). |
+| Game pages (art, screenshots, stats, leaderboard, achievements, similar, favorite) | Done except leaderboard (step 4) and achievements (step 5). |
+| Library (recent, favorites, history, continue) | **Done** (step 3). |
+| Search and filters | **Done** (step 3), server-side. Today and Arcade keep their quick on-screen filter. |
 | Admin dashboard | Missing (H4). |
 | Accounts, profiles, privacy settings, deletion | Name and picture from Google; no username, banner, privacy or deletion. |
 | Leaderboards by game, period, friends, group | Only league standings. |

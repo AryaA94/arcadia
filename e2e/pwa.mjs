@@ -10,7 +10,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(base);
-await page.getByRole("heading", { name: "Today" }).waitFor();
+await page.getByRole("heading", { name: "Store" }).waitFor();
 
 // 1. The service worker installs and takes control
 await page.evaluate(() => navigator.serviceWorker.ready);

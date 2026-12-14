@@ -30,10 +30,10 @@ async function signIn(page, name) {
 // 1. Mobile, signed out
 const a = await newPlayer(`Ada ${stamp}`);
 const pa = a.page;
-await pa.getByRole("heading", { name: "Today" }).waitFor();
+await pa.getByRole("heading", { name: "Store" }).waitFor();
 assert.equal(await pa.getByRole("navigation", { name: "Main" }).filter({ visible: true }).count(), 1, "one nav visible on mobile");
 assert.equal(await pa.getByRole("complementary", { name: "Social" }).isVisible(), false, "social panel is desktop-only");
-await pa.screenshot({ path: `${shots}/01-today-signed-out-mobile.png` });
+await pa.screenshot({ path: `${shots}/01-store-signed-out-mobile.png` });
 
 // 2. Sign in
 await signIn(pa, `Ada ${stamp}`);

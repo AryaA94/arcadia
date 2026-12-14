@@ -8,6 +8,10 @@ import { League } from "./pages/League";
 import { Play } from "./pages/Play";
 import { Profile } from "./pages/Profile";
 import { Today } from "./pages/Today";
+import { Browse } from "./pages/Browse";
+import { GameDetail } from "./pages/GameDetail";
+import { Library } from "./pages/Library";
+import { Store } from "./pages/Store";
 import { AuthProvider, useAuth } from "./useAuth";
 import { GamesProvider } from "./useGames";
 
@@ -18,7 +22,11 @@ function Routed() {
     <GamesProvider>
       <Routes>
         <Route element={<Shell />}>
-          <Route index element={<Today />} />
+          <Route index element={<Store />} />
+          <Route path="browse" element={<Browse />} />
+          <Route path="library" element={<Library />} />
+          <Route path="game/:key" element={<GameDetail />} />
+          <Route path="today" element={<Today />} />
           <Route path="arcade" element={<Arcade />} />
           <Route path="league" element={<League />} />
           <Route path="friends" element={<Friends />} />

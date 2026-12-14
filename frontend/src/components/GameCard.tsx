@@ -23,10 +23,10 @@ export function statusOf(g: Game): { text: string; done: boolean; action: string
 }
 
 /** A poster-style tile, like a library shelf. */
-export function GameCard({ game }: { game: Game }) {
+export function GameCard({ game, to }: { game: Game; to?: string }) {
   const st = statusOf(game);
   return (
-    <Link to={`/play/${game.key}`} className="group block no-underline" aria-label={`${st.action} ${game.name}`}>
+    <Link to={to ?? `/play/${game.key}`} className="group block no-underline" aria-label={to ? game.name : `${st.action} ${game.name}`}>
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface ring-1 ring-white/10 transition duration-200 group-hover:-translate-y-0.5 group-hover:ring-2 group-hover:ring-white/70">
         <img src={game.cover} alt="" className="size-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
         <div className="absolute left-2.5 top-2.5"><VerifiedBadge verified={game.verified} /></div>

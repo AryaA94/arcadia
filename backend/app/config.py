@@ -72,6 +72,8 @@ class Settings:
     ))
     # Sensitive admin actions (bans, invalidating scores) need a sign-in this recent.
     admin_reauth_minutes: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_ADMIN_REAUTH_MINUTES", "30")))
+    # How long the store keeps its popularity numbers before counting again. Tests set 0.
+    catalog_cache_seconds: float = field(default_factory=lambda: float(os.environ.get("ARCADIA_CATALOG_CACHE_SECONDS", "60")))
     strict_registry: bool = False  # raise on a broken game folder instead of skipping it
 
     def __post_init__(self):

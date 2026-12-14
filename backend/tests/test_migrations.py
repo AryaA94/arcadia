@@ -72,3 +72,24 @@ def test_upgrading_keeps_existing_players_and_scores(url):
     assert tuple(user) == ("Ann", "player", None)
     assert tuple(score) == (86, None)
     eng.dispose()
+
+
+def test_the_store_migration_only_adds(url):
+    """0003 adds favourites, launches and game overrides plus one index; what was there before is untouched."""
+    from sqlalchemy import text
+
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0002")
+    eng = create_engine(url)
+    with eng.begin() as c:
+        c.execute(text("INSERT INTO users (id, google_sub, email, name, is_guest, friend_code, role, created_at, last_login_at) "
+                       "VALUES (1, 'sub-1', 'a@example.com', 'Ann', false, 'ABC234', 'player', '2026-01-01', '2026-01-01')"))
+        c.execute(text("INSERT INTO scores (id, user_id, game_key, play_key, played_on, raw, points, verified, details, created_at) "
+                       "VALUES (1, 1, 'westerndle', '2026-01-01', '2026-01-01', 6, 86, true, '{}', '2026-01-01')"))
+    command.upgrade(cfg, "head")
+    with eng.connect() as c:
+        assert tuple(c.execute(text("SELECT name FROM users WHERE id = 1")).one()) == ("Ann",)
+        assert tuple(c.execute(text("SELECT points FROM scores WHERE id = 1")).one()) == (86,)
+        for table in ("favorites", "launches", "game_overrides"):
+            assert c.execute(text(f"SELECT count(*) FROM {table}")).scalar() == 0  # noqa: S608 (fixed names)
+    eng.dispose()

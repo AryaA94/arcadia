@@ -6,5 +6,33 @@
   "cadence": "anytime",
   "cover": "cover.svg",
   "minSeconds": 9,
-  "score": { "mode": "linear", "min": 0, "max": 60, "label": "hits", "higherIsBetter": true }
+  "score": {
+    "mode": "linear",
+    "min": 0,
+    "max": 60,
+    "label": "hits",
+    "higherIsBetter": true
+  },
+  "description": "A small test game: tap the target as it moves for ten seconds. It runs in your browser inside a sandbox, so its scores are marked unverified. It exists to prove the arcade path end to end.",
+  "genres": [
+    "arcade",
+    "action"
+  ],
+  "tags": [
+    "test-game",
+    "reflex"
+  ],
+  "features": [
+    "single-player",
+    "touch-friendly"
+  ],
+  "developer": {
+    "name": "AryaA94",
+    "url": "https://github.com/AryaA94"
+  },
+  "releaseDate": "2026-12-12",
+  "banner": "banner.svg",
+  "screenshots": [
+    "screenshot-1.png"
+  ]
 }

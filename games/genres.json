@@ -1,0 +1,8 @@
+{
+  "puzzle": "Puzzle",
+  "trivia": "Trivia",
+  "arcade": "Arcade",
+  "action": "Action",
+  "strategy": "Strategy",
+  "casual": "Casual"
+}

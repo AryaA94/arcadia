@@ -1,0 +1,20 @@
+[
+  {
+    "id": "daily",
+    "name": "Daily challenges",
+    "description": "One play a day. Come back tomorrow for a new one.",
+    "match": { "cadence": "daily" }
+  },
+  {
+    "id": "verified",
+    "name": "Verified leaderboards",
+    "description": "Scores computed by a server, not reported by the browser.",
+    "match": { "verified": true }
+  },
+  {
+    "id": "play-anytime",
+    "name": "Play anytime",
+    "description": "No daily limit. Beat your best.",
+    "match": { "cadence": "anytime" }
+  }
+]

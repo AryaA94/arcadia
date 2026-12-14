@@ -26,11 +26,11 @@ beforeEach(() => mockApi(me));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("hub shell", () => {
-  it("has the five tabs in both the side nav and the mobile tab bar", async () => {
+  it("has the six tabs in both the side nav and the mobile tab bar", async () => {
     renderAt("/");
     const navs = await screen.findAllByRole("navigation", { name: "Main" });
     expect(navs).toHaveLength(2);
-    for (const nav of navs) expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Today", "Arcade", "League", "Friends", "Profile"]);
+    for (const nav of navs) expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Store", "Today", "Arcade", "League", "Friends", "Profile"]);
   });
 
   it("navigates between tabs", async () => {
@@ -60,7 +60,7 @@ describe("partner games", () => {
 
 describe("pages are driven by the registry", () => {
   it("Today lists the daily games the server reports, including one no page knows about", async () => {
-    renderAt("/");
+    renderAt("/today");
     expect(await screen.findByRole("link", { name: /Alpha Daily/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Brand New Game/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Zeta Arcade/ })).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("playing without an account", () => {
 
   it("a visitor sees games as playable, not locked behind sign-in", async () => {
     mockApi(null);
-    renderAt("/");
+    renderAt("/today");
     expect(await screen.findByRole("link", { name: /Brand New Game/ })).toBeInTheDocument();
     expect(screen.getAllByText("Play now").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Play now, sign in later" })).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe("playing without an account", () => {
 
 describe("search", () => {
   it("filters the shelf by name", async () => {
-    renderAt("/");
+    renderAt("/today");
     await screen.findByRole("link", { name: /Alpha Daily/ });
     await userEvent.type(screen.getAllByRole("searchbox", { name: "Search games" })[0], "brand");
     expect(screen.queryByRole("link", { name: /Alpha Daily/ })).not.toBeInTheDocument();

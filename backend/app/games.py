@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from .db import ArcadeRun, GameSession, Score, User
 from .deps import current_user, rate_limit, require_user, today
 from .gamekit import GameError
+from .overrides import enabled_games, is_enabled
 from .registry import GameDef
 from .scoring import raw_range, to_points
 
@@ -43,7 +44,7 @@ MAX_RUN_AGE_S = 2 * 3600
 def get_game(request: Request, key: str, *, kind: str | None = None) -> GameDef:
     """The game with this key. `kind` ("verified", "sandboxed" or "external") 404s if it is a different kind."""
     game = request.app.state.registry.get(key)
-    if game is None or (kind is not None and game.type != kind):
+    if game is None or not is_enabled(request, game) or (kind is not None and game.type != kind):
         raise HTTPException(404, "no such game")
     return game
 
@@ -57,7 +58,7 @@ def _status_for(request: Request, s, user: User | None) -> dict[str, dict]:
     if user is None:
         return {}
     day, out = today(request), {}
-    for g in request.app.state.registry.all():
+    for g in enabled_games(request):
         if g.cadence == "daily":
             score = s.scalar(select(Score).where(Score.user_id == user.id, Score.game_key == g.key, Score.played_on == day))
             if score:
@@ -78,10 +79,9 @@ def _status_for(request: Request, s, user: User | None) -> dict[str, dict]:
 def list_games(request: Request, user: User | None = Depends(current_user)):
     with request.app.state.Session() as s:
         status = _status_for(request, s, user)
-    reg = request.app.state.registry
     return {
         "date": today(request).isoformat(),
-        "games": [{**g.public(), "status": status.get(g.key)} for g in reg.all()],
+        "games": [{**g.public(), "status": status.get(g.key)} for g in enabled_games(request)],
     }
 
 
@@ -212,7 +212,7 @@ def game_file(key: str, path: str, request: Request):
     game = get_game(request, key)
     f = (game.folder / path).resolve()
     inside = game.folder.resolve() in f.parents
-    allowed = path == game.cover if game.type != "sandboxed" else (inside and f.suffix not in (".py", ".pyc"))
+    allowed = path in game.images if game.type != "sandboxed" else (inside and f.suffix not in (".py", ".pyc"))
     if not (allowed and inside and f.is_file()):
         raise HTTPException(404, "not found")
     headers = {"Content-Security-Policy": sandbox_csp(game.capabilities)} if game.type == "sandboxed" else {}

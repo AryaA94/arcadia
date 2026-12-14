@@ -73,6 +73,13 @@ That copies the game into `games/noise-floor/` and adds the hooks (saved data, s
 Restart nothing: reload the page. A finished solo daily dive saves an unverified score out of 100; the rest of the game
 works as before. Details are at the end of `docs/ADDING_A_GAME.md`.
 
+## The store
+
+`/` is a store: a featured carousel and shelves (recently added, popular, trending, recommended, collections), `/browse`
+searches and filters every game, `/game/<key>` is a game's page, `/library` holds what you played and favorited. Popular
+and trending are counted from real finished plays, so a new install shows none until someone plays. `docs/ADDING_A_GAME.md`
+lists the manifest fields that feed it. Today (`/today`) and Arcade keep their own tabs.
+
 ## Tests
 
 ```bash

@@ -21,6 +21,7 @@ def fake_google(token: str) -> dict:
 def make_settings(tmp_path, games_dir=None, **kw) -> Settings:
     # TEST_DATABASE_URL runs the same suite against PostgreSQL (the database must end in _test).
     url = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{tmp_path}/test.db")
+    kw.setdefault("catalog_cache_seconds", 0)  # tests want to see their own plays at once
     kw.setdefault("admin_emails", frozenset({"boss@dev.local"}))  # signing in as "Boss" with the dev login makes an administrator
     return Settings(database_url=url, env="test", games_dir=games_dir or ROOT / "games", static_dir=tmp_path / "no-frontend",
                     google_client_id="test-client", strict_registry=True, **kw)
