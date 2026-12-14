@@ -17,6 +17,15 @@ const STORE = {
 };
 const me = { id: 1, name: "Alice", email: "a@x", picture: null, friendCode: "ABC234", isGuest: false, isAdmin: false };
 
+const BOARDS = { verified: true, note: null, boards: [
+  { id: "best", label: "Best score", metric: "best", unit: "points", higherIsBetter: true, periods: ["today", "week", "month", "all"] },
+  { id: "streak", label: "Current win streak", metric: "streak", unit: "days", higherIsBetter: true, periods: ["all"] },
+] };
+const BOARD_PAGE = { items: [
+  { rank: 1, userId: 2, name: "Ben", picture: null, value: 86, plays: 3, isYou: false },
+  { rank: 2, userId: 1, name: "Alice", picture: null, value: 71, plays: 2, isYou: true },
+], total: 2, page: 1, pages: 1, you: { rank: 2, value: 71, plays: 2 }, signedIn: true, period: "all", verified: true };
+
 type Reply = { status?: number; body: unknown };
 /** Answers by "METHOD path" (query string ignored); the most specific handler wins. Records every call, query included. */
 function mockApi(user: object | null, routes: Record<string, (url: string, init?: { method?: string; body?: string }) => Reply | unknown> = {}) {
@@ -27,6 +36,8 @@ function mockApi(user: object | null, routes: Record<string, (url: string, init?
     "GET /api/games": () => ({ date: "2026-12-14", games: [WESTERN, SIGNAL] }),
     "GET /api/friends": () => ({ code: "ABC234", friends: [], incoming: [], outgoing: [] }),
     "GET /api/store": () => STORE,
+    "GET /api/games/westerndle/leaderboards": () => BOARDS,
+    "GET /api/games/westerndle/leaderboard": () => BOARD_PAGE,
     "GET /api/catalog": () => ({ items: [WESTERN, SIGNAL], total: 2, page: 1, pages: 1, facets: FACETS, sort: "featured" }),
     ...routes,
   };
@@ -137,7 +148,6 @@ describe("game page", () => {
     expect(screen.getByText("by 4 players")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Similar games" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Play Westerndle/ })).toHaveAttribute("href", "/play/westerndle");
-    expect(screen.queryByText(/leaderboard/i)).not.toBeInTheDocument(); // not built yet; no placeholder
   });
 
   it("says plainly when nobody has finished it yet and hides empty sections", async () => {
@@ -228,5 +238,33 @@ describe("admin games", () => {
     await waitFor(() => expect(calls).toContain('PATCH /api/admin/games/westerndle {"enabled":false}'));
     await userEvent.click(screen.getByRole("button", { name: "Unpin from carousel" }));
     await waitFor(() => expect(calls).toContain('PATCH /api/admin/games/westerndle {"featured":false}'));
+  });
+});
+
+describe("leaderboard on a game page", () => {
+  const withDetail = (extra: Record<string, () => unknown> = {}) => mockApi(me, { "GET /api/games/westerndle/detail": () => DETAIL, ...extra });
+
+  it("ranks players with you highlighted, and the period and board are choosable", async () => {
+    const calls = withDetail();
+    renderAt("/game/westerndle");
+    const lb = await screen.findByRole("region", { name: "Leaderboard" });
+    const rows = await within(lb).findAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("Ben");
+    expect(rows[1]).toHaveTextContent("Alice");
+    expect(rows[1]).toHaveTextContent("you");
+    await userEvent.click(within(lb).getByRole("tab", { name: "This week" }));
+    await waitFor(() => expect(calls.some((c) => c.includes("leaderboard?board=best&period=week"))).toBe(true));
+    await userEvent.click(within(lb).getByRole("tab", { name: "Friends" }));
+    await waitFor(() => expect(calls.some((c) => c.includes("scope=friends"))).toBe(true));
+    await userEvent.selectOptions(within(lb).getByRole("combobox"), "streak");
+    await waitFor(() => expect(calls.some((c) => c.includes("board=streak&period=all"))).toBe(true));
+    expect(within(lb).queryByRole("tab", { name: "Today" })).not.toBeInTheDocument(); // streaks only run over all time
+  });
+
+  it("explains an empty board, and tells guests they aren't listed", async () => {
+    withDetail({ "GET /api/games/westerndle/leaderboard": () => ({ ...BOARD_PAGE, items: [], total: 0, you: null, signedIn: false }) });
+    renderAt("/game/westerndle");
+    expect(await screen.findByText(/Nobody has a result on this board yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Sign in to appear on leaderboards/)).toBeInTheDocument();
   });
 });

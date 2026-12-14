@@ -24,6 +24,7 @@ from .db import (
     User,
 )
 from .deps import COOKIE, check_origin, rate_limit, session_user
+from .leaderboards import forget_boards
 
 router = APIRouter(prefix="/api/me")
 
@@ -112,5 +113,6 @@ def delete_me(body: DeleteIn, request: Request, response: Response, user: User =
     with request.app.state.Session() as s, s.begin():
         me = s.get(User, user.id)
         delete_account(s, me)
+    forget_boards(request)
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}

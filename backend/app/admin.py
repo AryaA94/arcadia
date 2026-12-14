@@ -6,6 +6,7 @@ Reading is open to any admin. Actions that change other people's accounts or sco
 
 from __future__ import annotations
 
+import functools
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -16,9 +17,22 @@ from sqlalchemy import func, or_, select
 from .audit import audit
 from .db import AuditLog, Favorite, GameOverride, Launch, LoginSession, Report, Score, User
 from .deps import is_admin, rate_limit, require_admin, require_fresh_admin
+from .leaderboards import forget_boards
 from .overrides import forget_overrides, is_featured, load_overrides
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(rate_limit("admin", 600))])
+
+
+def clears_boards(fn):
+    """After the action has committed, drop cached leaderboards so the change shows at once."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        out = fn(*args, **kwargs)
+        forget_boards(kwargs["request"])
+        return out
+
+    return wrapper
 
 
 def page_args(page: int, limit: int) -> tuple[int, int]:
@@ -74,6 +88,7 @@ class BanIn(BaseModel):
 
 
 @router.post("/users/{user_id}/ban", dependencies=[Depends(rate_limit("admin-write", 120))])
+@clears_boards
 def ban(user_id: int, body: BanIn, request: Request, admin: User = Depends(require_fresh_admin)):
     settings = request.app.state.settings
     with request.app.state.Session() as s, s.begin():
@@ -89,6 +104,7 @@ def ban(user_id: int, body: BanIn, request: Request, admin: User = Depends(requi
 
 
 @router.post("/users/{user_id}/unban", dependencies=[Depends(rate_limit("admin-write", 120))])
+@clears_boards
 def unban(user_id: int, request: Request, admin: User = Depends(require_fresh_admin)):
     with request.app.state.Session() as s, s.begin():
         target = s.get(User, user_id)
@@ -178,6 +194,7 @@ class InvalidateIn(BaseModel):
 
 
 @router.post("/scores/{score_id}/invalidate", dependencies=[Depends(rate_limit("admin-write", 120))])
+@clears_boards
 def invalidate_score(score_id: int, body: InvalidateIn, request: Request, admin: User = Depends(require_fresh_admin)):
     """Take a score out of every total and leaderboard. The row stays, so that play can't be submitted again."""
     with request.app.state.Session() as s, s.begin():
@@ -191,6 +208,7 @@ def invalidate_score(score_id: int, body: InvalidateIn, request: Request, admin:
 
 
 @router.post("/scores/{score_id}/restore", dependencies=[Depends(rate_limit("admin-write", 120))])
+@clears_boards
 def restore_score(score_id: int, request: Request, admin: User = Depends(require_fresh_admin)):
     with request.app.state.Session() as s, s.begin():
         sc = s.get(Score, score_id)

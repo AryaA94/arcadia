@@ -2,6 +2,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { FEATURE_LABELS, formatDate, lastPlayed, scoringNote, type GameDetailData } from "../catalog";
+import { Leaderboard } from "../components/Leaderboard";
 import { FavoriteButton } from "../components/FavoriteButton";
 import { VerifiedBadge, statusOf } from "../components/GameCard";
 import { Shelf } from "../components/Shelf";
@@ -78,6 +79,7 @@ export function GameDetail() {
               </ul>
             </section>
           )}
+          <Leaderboard gameKey={g.key} />
           <section aria-label="How scoring works">
             <h2 className="mb-2 text-lg font-semibold">How scoring works</h2>
             <p className="text-dim">{scoringNote(g.type)}</p>

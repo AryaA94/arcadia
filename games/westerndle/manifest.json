@@ -39,5 +39,34 @@
   "screenshots": [
     "screenshot-1.jpg",
     "screenshot-2.jpg"
+  ],
+  "leaderboards": [
+    {
+      "id": "best",
+      "label": "Best score",
+      "metric": "best"
+    },
+    {
+      "id": "win-rate",
+      "label": "Win rate",
+      "metric": "win_rate",
+      "minPlays": 3
+    },
+    {
+      "id": "streak",
+      "label": "Current win streak",
+      "metric": "streak"
+    },
+    {
+      "id": "best-streak",
+      "label": "Longest win streak",
+      "metric": "best_streak"
+    },
+    {
+      "id": "guesses",
+      "label": "Average guesses (wins)",
+      "metric": "avg_guesses",
+      "minPlays": 3
+    }
   ]
 }

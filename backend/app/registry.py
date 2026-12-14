@@ -31,6 +31,13 @@ FEATURES = ("single-player", "multiplayer", "daily-challenge", "touch-friendly",
 # Genres come from games/genres.json ({"puzzle": "Puzzle", ...}); a manifest may only use ids listed there.
 DEFAULT_GENRES = {"puzzle": "Puzzle", "trivia": "Trivia", "arcade": "Arcade", "action": "Action", "strategy": "Strategy", "casual": "Casual"}
 IMAGE_EXTENSIONS = COVER_EXTENSIONS
+# Leaderboard metrics a manifest may ask for (computed in leaderboards.py from stored results).
+BOARD_METRICS = ("best", "total", "average", "plays", "win_rate", "streak", "best_streak", "avg_guesses")
+BOARD_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,23}$")
+DEFAULT_BOARDS = (
+    {"id": "best", "label": "Best score", "metric": "best", "minPlays": 1},
+    {"id": "average", "label": "Average score", "metric": "average", "minPlays": 3},
+)
 TAG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,23}$")
 
 
@@ -61,6 +68,7 @@ class GameDef:
     banner: str | None = None  # wide artwork for the store's carousel
     screenshots: tuple[str, ...] = ()
     featured: bool = False  # the author's wish; an admin can override it at runtime
+    boards: tuple[dict, ...] = DEFAULT_BOARDS  # the leaderboards this game offers
     module: types.ModuleType | None = field(default=None, compare=False, repr=False)
 
     @property
@@ -94,6 +102,7 @@ class GameDef:
             "banner": self.file_url(self.banner) if self.banner else None,
             "screenshots": [self.file_url(s) for s in self.screenshots],
             "external": self.external,
+            "leaderboards": list(self.boards),
         }
 
     def public(self) -> dict:
@@ -230,7 +239,36 @@ def _read_store_fields(m: dict, folder: Path, genres: dict[str, str]) -> dict:
     if not isinstance(m.get("featured", False), bool):
         raise RegistryError("featured must be true or false")
     out["featured"] = bool(m.get("featured", False))
+    out["boards"] = _read_boards(m)
     return out
+
+
+def _read_boards(m: dict) -> tuple[dict, ...]:
+    """A game's leaderboards: which numbers players are ranked by. Omitted means the defaults (best and average score)."""
+    boards = m.get("leaderboards")
+    if boards is None:
+        return DEFAULT_BOARDS
+    if not isinstance(boards, list) or not 1 <= len(boards) <= 6:
+        raise RegistryError("leaderboards must be a list of 1 to 6 boards")
+    out, seen = [], set()
+    for b in boards:
+        if not isinstance(b, dict) or set(b) - {"id", "label", "metric", "minPlays"}:
+            raise RegistryError('each leaderboard looks like {"id": "best", "label": "Best score", "metric": "best"}')
+        bid, label, metric = b.get("id"), b.get("label"), b.get("metric")
+        if not isinstance(bid, str) or not BOARD_ID_RE.match(bid) or bid in seen:
+            raise RegistryError("leaderboard ids must be unique short lowercase words")
+        if not isinstance(label, str) or not 1 <= len(label) <= 40:
+            raise RegistryError("a leaderboard label must be 1 to 40 characters")
+        if metric not in BOARD_METRICS:
+            raise RegistryError(f"leaderboard metric must be one of {BOARD_METRICS}")
+        mp = b.get("minPlays", 1 if metric in ("best", "total", "plays", "streak", "best_streak") else 3)
+        if isinstance(mp, bool) or not isinstance(mp, int) or not 1 <= mp <= 50:
+            raise RegistryError("minPlays must be a whole number from 1 to 50")
+        if metric in ("streak", "best_streak") and m.get("cadence") != "daily":
+            raise RegistryError("streak leaderboards need a daily game")
+        seen.add(bid)
+        out.append({"id": bid, "label": label, "metric": metric, "minPlays": mp})
+    return tuple(out)
 
 
 def _read_json(path: Path, default):

@@ -55,6 +55,8 @@ await p.getByRole("button", { name: "Clear filters" }).first().click();
 await p.getByRole("link", { name: "Number Hunt" }).click();
 await p.getByRole("heading", { name: "Number Hunt" }).waitFor();
 await p.getByText("How scoring works").waitFor();
+await p.getByRole("region", { name: "Leaderboard" }).waitFor();
+await p.getByRole("tab", { name: "All time" }).waitFor();
 await p.getByRole("button", { name: /Add to favorites/ }).click();
 await p.getByRole("button", { name: /In favorites/ }).waitFor();
 await p.screenshot({ path: `${shots}/11-game-page-desktop.png`, fullPage: true });
