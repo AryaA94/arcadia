@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .db import Block, Friendship, League, LeagueMember, Score, User, new_code
 from .deps import rate_limit, require_member, today
+from .social import cancel_between, display, notify
 
 router = APIRouter(prefix="/api")
 Period = Literal["today", "week", "all"]
@@ -205,9 +206,11 @@ def request_friend(body: FriendIn, request: Request, user: User = Depends(requir
                 raise HTTPException(409, "you're already friends")
             if existing.addressee_id == user.id:  # they asked first, so this completes it
                 existing.accepted = True
+                notify(s, target.id, "friend_accepted", actor_id=user.id, name=display(user))
                 return {"status": "accepted"}
             raise HTTPException(409, "you already sent that request")
         s.add(Friendship(requester_id=user.id, addressee_id=target.id))
+        notify(s, target.id, "friend_request", actor_id=user.id, name=display(user))
         return {"status": "sent"}
 
 
@@ -218,6 +221,7 @@ def accept_friend(friendship_id: int, request: Request, user: User = Depends(req
         if f is None or f.addressee_id != user.id:
             raise HTTPException(404, "no such request")
         f.accepted = True
+        notify(s, f.requester_id, "friend_accepted", actor_id=user.id, name=display(user))
         return {"ok": True}
 
 
@@ -228,5 +232,6 @@ def remove_friend(friendship_id: int, request: Request, user: User = Depends(req
         f = s.get(Friendship, friendship_id)
         if f is None or user.id not in (f.requester_id, f.addressee_id):
             raise HTTPException(404, "no such friendship")
+        cancel_between(s, f.requester_id, f.addressee_id)
         s.delete(f)
         return {"ok": True}

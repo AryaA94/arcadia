@@ -151,6 +151,9 @@ def act(key: str, body: ActIn, request: Request, user: User = Depends(require_us
             from .progress import sync_progress
 
             progress = sync_progress(s, user.id, request)
+            from .social import after_result
+
+            after_result(s, request, user.id, game.key)
         return {"view": game.module.view(copy.deepcopy(new_state)), "done": gs.done, "points": points, **({"progress": progress} if points is not None else {})}
 
 

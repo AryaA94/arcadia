@@ -5,6 +5,7 @@ import { Admin } from "./pages/Admin";
 import { Arcade } from "./pages/Arcade";
 import { Friends } from "./pages/Friends";
 import { League } from "./pages/League";
+import { Notifications } from "./pages/Notifications";
 import { Play } from "./pages/Play";
 import { Profile } from "./pages/Profile";
 import { Today } from "./pages/Today";
@@ -30,6 +31,7 @@ function Routed() {
           <Route path="arcade" element={<Arcade />} />
           <Route path="league" element={<League />} />
           <Route path="friends" element={<Friends />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
           <Route path="admin" element={<Admin />} />
           <Route path="play/:key" element={<Play />} />

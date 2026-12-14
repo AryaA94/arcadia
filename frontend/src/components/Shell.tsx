@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from
 import { useAuth } from "../useAuth";
 import { useGames } from "../useGames";
 import { Avatar } from "./Avatar";
+import { NotificationBell } from "./NotificationBell";
 import { SocialPanel } from "./SocialPanel";
 
 export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
@@ -99,7 +100,7 @@ export function Shell() {
         <header className="sticky top-0 z-40 flex items-center gap-4 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur md:px-8">
           <div className="md:hidden"><Wordmark /></div>
           {searchable && <SearchBox className="hidden w-full max-w-md md:block" />}
-          <div className="ml-auto"><Account /></div>
+          <div className="ml-auto flex items-center gap-1"><NotificationBell /><Account /></div>
         </header>
         <div className="flex min-w-0 flex-1">
           <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">

@@ -22,6 +22,7 @@ from .db import Score, User, UserAchievement, XpEvent
 from .deps import current_user, rate_limit, require_user
 from .games import get_game
 from .overrides import enabled_games
+from .social import notify
 
 router = APIRouter(prefix="/api")
 
@@ -103,6 +104,7 @@ def sync_progress(s, user_id: int, request: Request) -> dict:
             if d["xp"] and f"ach:{d['uid']}" not in events:
                 s.add(XpEvent(user_id=user_id, ref=f"ach:{d['uid']}", amount=d["xp"]))
                 gained += d["xp"]
+            notify(s, user_id, "achievement", achievement=d["name"], game=d["gameName"], xp=d["xp"])
             unlocked.append({"id": d["uid"], "name": d["name"], "description": d["description"], "xp": d["xp"], "game": d["gameName"]})
         elif not ok and d["uid"] in held:
             s.delete(held[d["uid"]])

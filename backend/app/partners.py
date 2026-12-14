@@ -116,6 +116,9 @@ def partner_score(key: str, body: PartnerScoreIn, request: Request, authorizatio
                 from .progress import sync_progress
 
                 sync_progress(s, user_id, request)
+                from .social import after_result
+
+                after_result(s, request, user_id, game.key)
                 s.commit()
                 return {"accepted": True, "points": points, "duplicate": False}
             except IntegrityError:  # two reports raced; the first one stands

@@ -13,6 +13,7 @@ from .db import (
     ArcadeRun,
     AuditLog,
     Block,
+    Challenge,
     Favorite,
     Friendship,
     GameOverride,
@@ -22,6 +23,7 @@ from .db import (
     League,
     LeagueMember,
     LoginSession,
+    Notification,
     Report,
     Score,
     User,
@@ -77,6 +79,12 @@ def export_my_data(request: Request, user: User = Depends(own_account)):
             "opens": [{"game": launch.game_key, "at": _iso(launch.at)} for launch in s.scalars(select(Launch).where(Launch.user_id == user.id).order_by(Launch.id))],
             "xp": [{"ref": e.ref, "amount": e.amount, "at": _iso(e.created_at)} for e in s.scalars(select(XpEvent).where(XpEvent.user_id == user.id).order_by(XpEvent.id))],
             "achievements": [{"id": x.achievement_id, "earnedAt": _iso(x.earned_at)} for x in s.scalars(select(UserAchievement).where(UserAchievement.user_id == user.id))],
+            "notifications": [{"kind": n.kind, "data": n.data, "at": _iso(n.created_at), "read": n.read_at is not None} for n in s.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.id))],
+            "challenges": [
+                {"game": c.game_key, "day": c.day.isoformat(), "status": c.status, "against": name_of(c.challenged_id if c.challenger_id == user.id else c.challenger_id), "yourPoints": c.challenger_points if c.challenger_id == user.id else c.challenged_points}
+                for c in s.scalars(select(Challenge).where((Challenge.challenger_id == user.id) | (Challenge.challenged_id == user.id)).order_by(Challenge.id))
+            ],
+            "shareActivity": user.share_activity,
             "importedStats": next(iter(s.scalars(select(ImportedStats.payload).where(ImportedStats.user_id == user.id))), None),
         }
 
@@ -109,7 +117,10 @@ def delete_account(s, user: User) -> None:
     s.execute(update(Report).where(Report.handled_by == uid).values(handled_by=None))
     s.execute(update(AuditLog).where(AuditLog.actor_id == uid).values(actor_id=None))
     s.execute(update(GameOverride).where(GameOverride.updated_by == uid).values(updated_by=None))
-    for model in (XpEvent, UserAchievement, Favorite, Launch, ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
+    s.execute(update(Challenge).where(Challenge.winner_id == uid).values(winner_id=None))
+    s.execute(delete(Challenge).where((Challenge.challenger_id == uid) | (Challenge.challenged_id == uid)))
+    s.execute(delete(Notification).where(Notification.actor_id == uid))  # what they caused leaves other people's inboxes too
+    for model in (Notification, XpEvent, UserAchievement, Favorite, Launch, ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
         s.execute(delete(model).where(model.user_id == uid))
     s.delete(user)
     audit(s, None, "account.delete", "user", uid)

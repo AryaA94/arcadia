@@ -19,6 +19,10 @@ function mockApi(user: object | null, routes: Record<string, Handler> = {}, extr
     "GET /api/me/stats": () => ({ games: [], verifiedPlays: 0 }),
     "GET /api/blocks": () => [],
     "GET /api/friends": () => ({ code: "ABC234", friends: [{ userId: 2, name: "Ben", friendshipId: 7, todayPoints: 40, todayPlays: 1 }], incoming: [], outgoing: [] }),
+    "GET /api/challenges": () => ({ incoming: [], active: [], finished: [] }),
+    "GET /api/feed": () => ({ items: [], days: 14 }),
+    "GET /api/me/settings": () => ({ shareActivity: true }),
+    "GET /api/notifications/unread-count": () => ({ unread: 0 }),
     ...routes,
   };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string; body?: string }) => {

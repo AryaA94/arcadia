@@ -1,8 +1,11 @@
 import { Ban, Check, Copy, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
+import { ActivityFeed } from "../components/ActivityFeed";
 import { Avatar } from "../components/Avatar";
+import { ChallengeButton, ChallengesSection, useChallenges } from "../components/Challenges";
 import { ReportButton } from "../components/ReportButton";
+import { SharingToggle } from "../components/SharingToggle";
 import { SignInGate } from "../components/SignIn";
 import { useAuth } from "../useAuth";
 import { useFetch } from "../useFetch";
@@ -15,6 +18,7 @@ export function Friends() {
   const member = user !== null && !user.isGuest;
   const { data, reload, error } = useFetch(member ? () => api<FriendsData>("/api/friends") : null, [user?.id]);
   const blocked = useFetch(member ? () => api<{ userId: number; name: string }[]>("/api/blocks") : null, [user?.id]);
+  const challenges = useChallenges();
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -80,6 +84,8 @@ export function Friends() {
         </section>
       )}
 
+      <ChallengesSection data={challenges.data} error={challenges.error} reload={challenges.reload} />
+
       <section aria-label="Friends">
         <h2 className="label mb-2">Today's verified points</h2>
         {data && data.friends.length === 0 && <p className="text-dim">No friends yet. Trade codes to see how they're doing today.</p>}
@@ -89,6 +95,7 @@ export function Friends() {
               <Avatar name={p.name} size={36} /><span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
               <span className="text-sm text-dim">{p.todayPlays ?? 0} played</span>
               <span className="num w-14 text-right text-2xl">{p.todayPoints ?? 0}</span>
+              <ChallengeButton userId={p.userId} name={p.name} onSent={challenges.reload} />
               <button className="btn btn-quiet" aria-label={`Remove ${p.name}`} onClick={() => act(() => api(`/api/friends/${p.friendshipId}`, { method: "DELETE" }))}><X size={16} aria-hidden="true" /></button>
               <button className="btn btn-quiet" aria-label={`Block ${p.name}`} onClick={() => act(async () => { await api("/api/blocks", { method: "POST", body: { userId: p.userId } }); await blocked.reload(); })}><Ban size={16} aria-hidden="true" /></button>
               <ReportButton targetType="user" targetId={p.userId} name={p.name} />
@@ -96,6 +103,10 @@ export function Friends() {
           ))}
         </ul>
       </section>
+
+      {data && data.friends.length > 0 && <ActivityFeed />}
+
+      <SharingToggle />
 
       {blocked.data && blocked.data.length > 0 && (
         <section aria-label="Blocked people">

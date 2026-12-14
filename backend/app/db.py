@@ -45,6 +45,8 @@ class User(Base):
     # A suspended account can't sign in or use the site. The reason is kept for admins and never shown to others.
     banned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ban_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Whether friends see this player's scores and achievements in their activity feed.
+    share_activity: Mapped[bool] = mapped_column(Boolean, default=True, server_default=expression.true())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
@@ -226,6 +228,41 @@ class UserAchievement(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     achievement_id: Mapped[str] = mapped_column(String(80))  # "global:first-steps" or "<game>:<id>"
     earned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Notification(Base):
+    """Something that happened that a player should know about. `data` holds ids and display names, never emails."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_user_created", "user_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str] = mapped_column(String(32))
+    actor_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # who caused it, so deleting them removes it from others' inboxes
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Challenge(Base):
+    """A friendly duel on one verified game for one day: whoever earns more verified points that day wins."""
+
+    __tablename__ = "challenges"
+    __table_args__ = (Index("ix_challenges_challenger", "challenger_id"), Index("ix_challenges_challenged", "challenged_id"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    game_key: Mapped[str] = mapped_column(String(64))
+    challenger_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    challenged_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    day: Mapped[date] = mapped_column(Date)
+    # pending -> accepted -> done | expired;  pending -> declined | cancelled
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    challenger_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    challenged_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    winner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Block(Base):

@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .db import Block, Friendship, League, LeagueMember, Report, User
 from .deps import rate_limit, require_member
+from .social import cancel_between
 
 router = APIRouter(prefix="/api")
 REASONS = ("spam", "abuse", "cheating", "inappropriate_name", "other")
@@ -67,6 +68,7 @@ def block(body: BlockIn, request: Request, user: User = Depends(require_member))
             | ((Friendship.requester_id == target.id) & (Friendship.addressee_id == user.id))
         )):
             s.delete(f)
+        cancel_between(s, user.id, target.id)
         return {"ok": True}
 
 
