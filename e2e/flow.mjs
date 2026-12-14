@@ -77,10 +77,14 @@ await frame.getByText("Your score will be saved as unverified.").waitFor();
 await frame.getByRole("button", { name: "Start" }).click();
 const t0 = Date.now();
 while (Date.now() - t0 < 10400) {
-  await frame.locator("#target").click({ force: true, timeout: 500 }).catch(() => {});
+  // dispatch the pointer event to the element itself: a coordinate click on a phone-sized screen can land on the fixed tab bar that overlaps the game
+  await frame.locator("#target").dispatchEvent("pointerdown", undefined, { timeout: 500 }).catch(() => {});
   await pa.waitForTimeout(250); // human speed: a faster bot would exceed the game's declared maximum and be refused
 }
-await pa.getByText(/Saved: \d+\/100/).waitFor({ timeout: 20000 });
+await pa.getByText(/Saved: \d+\/100/).waitFor({ timeout: 20000 }).catch(async (e) => {
+  // Say what the page showed instead (a refusal from the server reads "Not saved: ..."), so a failure explains itself.
+  throw new Error(`the arcade score was not saved; the page said: ${JSON.stringify(await pa.locator("main").innerText())}\n${e.message}`);
+});
 await pa.screenshot({ path: `${shots}/04-arcade-saved-mobile.png` });
 // the sandboxed game cannot read the hub's cookie or storage
 const sandboxLeak = await frameEl.elementHandle().then((h) => h.contentFrame()).then((f) => f.evaluate(() => { try { return document.cookie + localStorage.length; } catch (e) { return "blocked:" + e.name; } }));

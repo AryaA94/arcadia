@@ -24,6 +24,7 @@ from .db import (
     LeagueMember,
     LoginSession,
     Notification,
+    PlaySession,
     Report,
     Score,
     User,
@@ -120,7 +121,7 @@ def delete_account(s, user: User) -> None:
     s.execute(update(Challenge).where(Challenge.winner_id == uid).values(winner_id=None))
     s.execute(delete(Challenge).where((Challenge.challenger_id == uid) | (Challenge.challenged_id == uid)))
     s.execute(delete(Notification).where(Notification.actor_id == uid))  # what they caused leaves other people's inboxes too
-    for model in (Notification, XpEvent, UserAchievement, Favorite, Launch, ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
+    for model in (Notification, XpEvent, UserAchievement, Favorite, Launch, PlaySession, ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
         s.execute(delete(model).where(model.user_id == uid))
     s.delete(user)
     audit(s, None, "account.delete", "user", uid)

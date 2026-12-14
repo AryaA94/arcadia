@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .db import ArcadeRun, Favorite, GameSession, Launch, LoginSession, Score, User
+from .db import ArcadeRun, Favorite, GameSession, Launch, LoginSession, PlaySession, Score, User
 from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, is_admin, new_token, rate_limit, session_user
 from .security import client_ip
 
@@ -85,6 +85,8 @@ def merge_guest(s, guest: User, into: User) -> None:
             fav.user_id = into.id
     for launch in s.scalars(select(Launch).where(Launch.user_id == guest.id)):
         launch.user_id = into.id
+    for ps in s.scalars(select(PlaySession).where(PlaySession.user_id == guest.id)):
+        ps.user_id = into.id  # a game opened as a guest can still report once the player has signed in
     s.flush()
     for ls in s.scalars(select(LoginSession).where(LoginSession.user_id == guest.id)):
         s.delete(ls)

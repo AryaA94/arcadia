@@ -1,5 +1,8 @@
 # Partner games (a game on its own website)
 
+> New integrations should use the session-based Integration API in `INTEGRATION_API.md` (one-time launch code, one result
+> per session, a Python client, key rotation). The call described here still works and is what Westerndle uses today.
+
 Westerndle keeps running as its own site. When someone opens it from Arcadia and finishes the daily puzzle, its server
 tells Arcadia and the score lands on the leaderboard. Unfinished games save nothing.
 

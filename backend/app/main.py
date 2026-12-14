@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import account, admin, auth, catalog, games, leaderboards, leagues, partners, profile, progress, safety, social
+from . import account, admin, auth, catalog, games, integration, leaderboards, leagues, partners, profile, progress, safety, social
 from .config import Settings
 from .db import init_db, make_engine, session_factory
 from .deps import RateLimiter
@@ -60,7 +60,7 @@ def create_app(settings: Settings | None = None, google_verifier=None) -> FastAP
         """What address this server sees for the caller, and how it worked it out. For checking ARCADIA_PROXY_HOPS after a deploy."""
         return {"ip": client_ip(request, settings.proxy_hops), "hops": settings.proxy_hops, "forwardedEntries": len([p for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()])}
 
-    for r in (auth.router, account.router, admin.router, safety.router, games.router, catalog.router, leaderboards.router, progress.router, social.router, partners.router, leagues.router, profile.router):
+    for r in (auth.router, account.router, admin.router, safety.router, games.router, catalog.router, leaderboards.router, progress.router, social.router, partners.router, integration.router, leagues.router, profile.router):
         app.include_router(r)
 
     static = settings.static_dir

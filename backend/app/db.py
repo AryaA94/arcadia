@@ -188,6 +188,29 @@ class Launch(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class PlaySession(Base):
+    """One launch of a partner game through the Integration API (v1).
+
+    The launch mints a single-use code (only its hash is stored). The partner's server exchanges the code, with its
+    key, for this session's id, then submits one result against the id. Nothing about the score travels via the player.
+    """
+
+    __tablename__ = "play_sessions"
+    __table_args__ = (Index("ix_play_sessions_user", "user_id"), Index("ix_play_sessions_created", "created_at"))
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    game_key: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # the code's expiry, then the session's once exchanged
+    exchanged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    day: Mapped[date | None] = mapped_column(Date, nullable=True)  # the app's "today" when the code was exchanged
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payload_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
 class GameOverride(Base):
     """What an admin has switched at runtime for one game: hidden from players, or pinned to the store's carousel.
 

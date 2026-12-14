@@ -115,3 +115,22 @@ def test_the_social_migration_only_adds_and_defaults_sharing_on(url):
         for table in ("notifications", "challenges"):
             assert c.execute(text(f"SELECT count(*) FROM {table}")).scalar() == 0  # noqa: S608 (fixed names)
     eng.dispose()
+
+
+def test_the_integration_migration_only_adds(url):
+    """0006 adds the play_sessions table; scores and players are untouched."""
+    from sqlalchemy import text
+
+    cfg = alembic_config(url)
+    command.upgrade(cfg, "0005")
+    eng = create_engine(url)
+    with eng.begin() as c:
+        c.execute(text("INSERT INTO users (id, google_sub, email, name, is_guest, friend_code, role, created_at, last_login_at) "
+                       "VALUES (1, 'sub-1', 'a@example.com', 'Ann', false, 'ABC234', 'player', '2026-01-01', '2026-01-01')"))
+        c.execute(text("INSERT INTO scores (id, user_id, game_key, play_key, played_on, raw, points, verified, details, created_at) "
+                       "VALUES (1, 1, 'westerndle', '2026-01-01', '2026-01-01', 6, 86, true, '{}', '2026-01-01')"))
+    command.upgrade(cfg, "head")
+    with eng.connect() as c:
+        assert tuple(c.execute(text("SELECT points FROM scores WHERE id = 1")).one()) == (86,)
+        assert c.execute(text("SELECT count(*) FROM play_sessions")).scalar() == 0
+    eng.dispose()

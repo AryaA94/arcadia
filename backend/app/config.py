@@ -43,6 +43,23 @@ def assert_safe_database(url: str, env: str, allow_remote: bool = False) -> None
         raise UnsafeDatabase(f"Refusing database '{name}' in env '{env}': dev and test databases must end in _dev or _test.")
 
 
+def _partner_keys(suffix: str) -> dict[str, str]:
+    """ARCADIA_PARTNER_KEY_<GAME> (suffix "") or ARCADIA_PARTNER_KEY_<GAME>_NEXT (suffix "_NEXT"), keyed by game key."""
+    out = {}
+    for name, value in os.environ.items():
+        if not name.startswith("ARCADIA_PARTNER_KEY_") or not value:
+            continue
+        game = name[len("ARCADIA_PARTNER_KEY_"):]
+        if suffix:
+            if not game.endswith(suffix):
+                continue
+            game = game[: -len(suffix)]
+        elif game.endswith("_NEXT"):
+            continue
+        out[game.lower().replace("_", "-")] = value
+    return out
+
+
 @dataclass
 class Settings:
     database_url: str = field(default_factory=lambda: os.environ.get("ARCADIA_DATABASE_URL", DEFAULT_DEV_URL))
@@ -57,10 +74,11 @@ class Settings:
     allow_remote_db: bool = field(default_factory=lambda: os.environ.get("ARCADIA_ALLOW_REMOTE_DB") == "1")
     guest_limit_per_hour: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_GUESTS_PER_HOUR", "30")))
     # Partner games (type "external") report scores with a shared key each: ARCADIA_PARTNER_KEY_<GAME KEY, upper case>.
-    partner_keys: dict[str, str] = field(default_factory=lambda: {
-        k[len("ARCADIA_PARTNER_KEY_"):].lower().replace("_", "-"): v for k, v in os.environ.items()
-        if k.startswith("ARCADIA_PARTNER_KEY_") and v
-    })
+    partner_keys: dict[str, str] = field(default_factory=lambda: _partner_keys(""))
+    # While rotating a key, set ARCADIA_PARTNER_KEY_<GAME>_NEXT too: either key is accepted until the old one is removed.
+    partner_keys_next: dict[str, str] = field(default_factory=lambda: _partner_keys("_NEXT"))
+    # Integration API: requests per minute one partner game may make in total (on top of the per-address limit).
+    partner_requests_per_minute: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_PARTNER_RPM", "600")))
     # How many proxies sit between the internet and this server. The client's address is read that many entries from
     # the right of X-Forwarded-For (see security.client_ip). Check it at /api/client-ip after deploying.
     proxy_hops: int = field(default_factory=lambda: int(os.environ.get("ARCADIA_PROXY_HOPS", "1")))
@@ -81,7 +99,7 @@ class Settings:
             self.dev_login = self.env != "prod"
         self.database_url = normalize_url(self.database_url)
         assert_safe_database(self.database_url, self.env, self.allow_remote_db)
-        for game, key in self.partner_keys.items():
+        for game, key in [*self.partner_keys.items(), *self.partner_keys_next.items()]:
             if len(key) < 24:
                 raise UnsafeDatabase(f"the partner key for '{game}' is too short; use at least 24 random characters")
         if self.env == "prod":
