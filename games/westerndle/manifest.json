@@ -68,5 +68,56 @@
       "metric": "avg_guesses",
       "minPlays": 3
     }
+  ],
+  "achievements": [
+    {
+      "id": "first-guess",
+      "name": "On the map",
+      "description": "Finish your first daily Westerndle.",
+      "xp": 15,
+      "rule": {
+        "type": "plays_at_least",
+        "value": 1
+      }
+    },
+    {
+      "id": "sharp",
+      "name": "Sharp eye",
+      "description": "Score 86 or more in a daily Westerndle.",
+      "xp": 25,
+      "rule": {
+        "type": "score_at_least",
+        "value": 86
+      }
+    },
+    {
+      "id": "first-try",
+      "name": "First try",
+      "description": "Solve it with your first guess.",
+      "xp": 50,
+      "rule": {
+        "type": "perfect"
+      }
+    },
+    {
+      "id": "three-days",
+      "name": "Three in a row",
+      "description": "Play Westerndle three days running.",
+      "xp": 30,
+      "rule": {
+        "type": "streak_days_at_least",
+        "value": 3
+      }
+    },
+    {
+      "id": "ten-days",
+      "name": "Campus regular",
+      "description": "Play Westerndle on ten different days.",
+      "xp": 40,
+      "rule": {
+        "type": "days_played_at_least",
+        "value": 10
+      }
+    }
   ]
 }

@@ -19,6 +19,7 @@ from .db import AuditLog, Favorite, GameOverride, Launch, LoginSession, Report, 
 from .deps import is_admin, rate_limit, require_admin, require_fresh_admin
 from .leaderboards import forget_boards
 from .overrides import forget_overrides, is_featured, load_overrides
+from .progress import sync_progress
 
 router = APIRouter(prefix="/api/admin", dependencies=[Depends(rate_limit("admin", 600))])
 
@@ -203,6 +204,8 @@ def invalidate_score(score_id: int, body: InvalidateIn, request: Request, admin:
             raise HTTPException(404, "no such score")
         if sc.invalidated_at is None:
             sc.invalidated_at, sc.invalidated_reason = datetime.now(UTC), body.reason.strip()
+        s.flush()
+        sync_progress(s, sc.user_id, request)  # the XP and any achievement that depended on this score go with it
         audit(s, admin, "score.invalidate", "score", sc.id, game=sc.game_key, user=sc.user_id, reason=body.reason.strip())
         return {"ok": True}
 
@@ -215,6 +218,8 @@ def restore_score(score_id: int, request: Request, admin: User = Depends(require
         if sc is None:
             raise HTTPException(404, "no such score")
         sc.invalidated_at, sc.invalidated_reason = None, None
+        s.flush()
+        sync_progress(s, sc.user_id, request)
         audit(s, admin, "score.restore", "score", sc.id, game=sc.game_key, user=sc.user_id)
         return {"ok": True}
 

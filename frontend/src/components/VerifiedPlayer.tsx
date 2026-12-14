@@ -5,12 +5,15 @@ import { hasGameUi, loadGameUi } from "../gameUi";
 import { useAuth } from "../useAuth";
 import { SignInGate } from "./SignIn";
 
+interface Progress { xp: number; unlocked: { id: string; name: string; description: string; xp: number }[] }
+
 export function VerifiedPlayer({ game, onFinished }: { game: Game; onFinished: () => void }) {
   const { user } = useAuth();
   const [view, setView] = useState<unknown>(null);
   const [info, setInfo] = useState<unknown>(null);
   const [done, setDone] = useState(false);
   const [points, setPoints] = useState<number | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [Ui, setUi] = useState<ComponentType<VerifiedGameProps> | null>(null);
@@ -48,10 +51,11 @@ export function VerifiedPlayer({ game, onFinished }: { game: Game; onFinished: (
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ view: unknown; done: boolean; points: number | null }>(`/api/games/${game.key}/act`, { method: "POST", body: { action } });
+      const r = await api<{ view: unknown; done: boolean; points: number | null; progress?: Progress }>(`/api/games/${game.key}/act`, { method: "POST", body: { action } });
       setView(r.view);
       setDone(r.done);
       setPoints(r.points);
+      setProgress(r.progress ?? null);
       if (r.done) onFinished();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "that move didn't work";
@@ -75,6 +79,12 @@ export function VerifiedPlayer({ game, onFinished }: { game: Game; onFinished: (
             <p className="font-medium">out of 100</p>
             <p className="text-sm text-dim">Verified by the server. This counts in your leagues.</p>
           </div>
+        </section>
+      )}
+      {done && progress && (progress.xp > 0 || progress.unlocked.length > 0) && (
+        <section className="card p-4" aria-live="polite" aria-label="Progress earned">
+          <p className="font-medium">+{progress.xp} XP</p>
+          {progress.unlocked.map((u) => <p key={u.id} className="text-sm text-ok">Achievement unlocked: <strong>{u.name}</strong> <span className="text-dim">({u.description})</span></p>)}
         </section>
       )}
     </div>

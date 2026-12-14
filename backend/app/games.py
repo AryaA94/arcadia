@@ -147,7 +147,11 @@ def act(key: str, body: ActIn, request: Request, user: User = Depends(require_us
                 user_id=user.id, game_key=game.key, play_key=day.isoformat(), played_on=day, raw=float(raw),
                 points=points, verified=True, details={},
             ))
-        return {"view": game.module.view(copy.deepcopy(new_state)), "done": gs.done, "points": points}
+            s.flush()
+            from .progress import sync_progress
+
+            progress = sync_progress(s, user.id, request)
+        return {"view": game.module.view(copy.deepcopy(new_state)), "done": gs.done, "points": points, **({"progress": progress} if points is not None else {})}
 
 
 # --- sandboxed games --------------------------------------------------------------

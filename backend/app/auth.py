@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from .db import ArcadeRun, GameSession, LoginSession, Score, User
+from .db import ArcadeRun, Favorite, GameSession, Launch, LoginSession, Score, User
 from .deps import COOKIE, SESSION_DAYS, check_origin, cookie_secure, current_user, hash_token, is_admin, new_token, rate_limit, session_user
 from .security import client_ip
 
@@ -77,6 +77,14 @@ def merge_guest(s, guest: User, into: User) -> None:
             sc.user_id = into.id
     for run in s.scalars(select(ArcadeRun).where(ArcadeRun.user_id == guest.id)):
         run.user_id = into.id
+    have_favorites = set(s.scalars(select(Favorite.game_key).where(Favorite.user_id == into.id)))
+    for fav in list(s.scalars(select(Favorite).where(Favorite.user_id == guest.id))):
+        if fav.game_key in have_favorites:
+            s.delete(fav)
+        else:
+            fav.user_id = into.id
+    for launch in s.scalars(select(Launch).where(Launch.user_id == guest.id)):
+        launch.user_id = into.id
     s.flush()
     for ls in s.scalars(select(LoginSession).where(LoginSession.user_id == guest.id)):
         s.delete(ls)
@@ -113,6 +121,11 @@ def _sign_in(request: Request, response: Response, sub: str, email: str, name: s
                     raise HTTPException(403, "This account has been suspended.")
                 # Administrators are exactly the configured Google emails; nothing a client sends can change this.
                 user.role = "admin" if (not user.is_guest and email.lower() in request.app.state.settings.admin_emails) else "player"
+                s.flush()
+                if not user.is_guest:
+                    from .progress import sync_progress
+
+                    sync_progress(s, user.id, request)  # anything a guest earned counts from the moment they sign in
                 s.add(LoginSession(token_hash=hash_token(raw), user_id=user.id, expires_at=now + timedelta(days=SESSION_DAYS)))
                 for old in s.scalars(select(LoginSession).where(LoginSession.expires_at < now)):
                     s.delete(old)

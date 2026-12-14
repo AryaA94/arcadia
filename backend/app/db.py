@@ -201,6 +201,33 @@ class GameOverride(Base):
     updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
+class XpEvent(Base):
+    """One grant of XP. `ref` ("score:12" or "ach:first-win") makes every grant happen once. XP from a score that is
+    later invalidated stops counting (see progress.total_xp)."""
+
+    __tablename__ = "xp_events"
+    __table_args__ = (UniqueConstraint("user_id", "ref", name="uq_xp_ref"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    ref: Mapped[str] = mapped_column(String(80))
+    score_id: Mapped[int | None] = mapped_column(ForeignKey("scores.id"), nullable=True)
+    amount: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class UserAchievement(Base):
+    """An achievement a player holds. Only server code writes these, and only from verified results."""
+
+    __tablename__ = "user_achievements"
+    __table_args__ = (UniqueConstraint("user_id", "achievement_id", name="uq_user_achievement"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    achievement_id: Mapped[str] = mapped_column(String(80))  # "global:first-steps" or "<game>:<id>"
+    earned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class Block(Base):
     """`blocker` doesn't want to hear from `blocked`: no friend requests either way, and any friendship is ended."""
 

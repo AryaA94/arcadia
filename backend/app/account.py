@@ -13,15 +13,20 @@ from .db import (
     ArcadeRun,
     AuditLog,
     Block,
+    Favorite,
     Friendship,
+    GameOverride,
     GameSession,
     ImportedStats,
+    Launch,
     League,
     LeagueMember,
     LoginSession,
     Report,
     Score,
     User,
+    UserAchievement,
+    XpEvent,
 )
 from .deps import COOKIE, check_origin, rate_limit, session_user
 from .leaderboards import forget_boards
@@ -68,6 +73,10 @@ def export_my_data(request: Request, user: User = Depends(own_account)):
             ],
             "blocked": [{"name": name_of(b.blocked_id), "since": _iso(b.created_at)} for b in s.scalars(select(Block).where(Block.blocker_id == user.id))],
             "reportsFiled": [{"about": r.target_type, "reason": r.reason, "note": r.note, "status": r.status, "at": _iso(r.created_at)} for r in s.scalars(select(Report).where(Report.reporter_id == user.id))],
+            "favorites": [{"game": f.game_key, "since": _iso(f.created_at)} for f in s.scalars(select(Favorite).where(Favorite.user_id == user.id))],
+            "opens": [{"game": launch.game_key, "at": _iso(launch.at)} for launch in s.scalars(select(Launch).where(Launch.user_id == user.id).order_by(Launch.id))],
+            "xp": [{"ref": e.ref, "amount": e.amount, "at": _iso(e.created_at)} for e in s.scalars(select(XpEvent).where(XpEvent.user_id == user.id).order_by(XpEvent.id))],
+            "achievements": [{"id": x.achievement_id, "earnedAt": _iso(x.earned_at)} for x in s.scalars(select(UserAchievement).where(UserAchievement.user_id == user.id))],
             "importedStats": next(iter(s.scalars(select(ImportedStats.payload).where(ImportedStats.user_id == user.id))), None),
         }
 
@@ -99,7 +108,8 @@ def delete_account(s, user: User) -> None:
     s.execute(update(Report).where(Report.reporter_id == uid).values(reporter_id=None))
     s.execute(update(Report).where(Report.handled_by == uid).values(handled_by=None))
     s.execute(update(AuditLog).where(AuditLog.actor_id == uid).values(actor_id=None))
-    for model in (ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
+    s.execute(update(GameOverride).where(GameOverride.updated_by == uid).values(updated_by=None))
+    for model in (XpEvent, UserAchievement, Favorite, Launch, ImportedStats, Score, ArcadeRun, GameSession, LoginSession):
         s.execute(delete(model).where(model.user_id == uid))
     s.delete(user)
     audit(s, None, "account.delete", "user", uid)

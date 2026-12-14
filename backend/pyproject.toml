@@ -13,7 +13,7 @@ select = ["E", "F", "I", "B", "S", "UP"]
 ignore = ["S101", "E501"]  # assert is fine in tests; long lines are not enforced
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S105", "S106", "S311", "B011"]
+"tests/*" = ["S105", "S106", "S311", "B011", "F811"]  # F811: a test module may re-export another module's fixture
 "tools/*" = ["S608"]
 
 [tool.ruff.lint.flake8-bugbear]

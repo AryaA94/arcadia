@@ -177,7 +177,7 @@ def test_game_detail(app, client, alice):
     assert [g["label"] for g in d["genres"]] == ["Puzzle", "Trivia"] and d["external"] is True and d["personal"] is None
     assert d["banner"].endswith("banner.svg") and d["screenshots"] == ["/api/game-files/westerndle/screenshot-1.jpg", "/api/game-files/westerndle/screenshot-2.jpg"]
     assert {g["key"] for g in d["similar"]} <= KEYS - {"westerndle"} and d["similar"]
-    assert "leaderboard" not in d and "achievements" not in d  # not built yet; the page doesn't pretend
+    assert "items" not in d and "players" not in d  # other players come from the leaderboard endpoint, not the game page
     mine = alice.get("/api/games/dummy-verified/detail").json()
     assert mine["personal"] == {"plays": 0, "best": None, "lastPlayedAt": None}
     add_score(app, "Alice", "dummy-verified", 70, True)

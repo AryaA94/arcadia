@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { AccountSection } from "../components/AccountSection";
 import { Avatar } from "../components/Avatar";
+import { ProgressCard } from "../components/Progress";
 import { InstallCard } from "../components/InstallCard";
 import { ScopeTrace, type TracePoint } from "../components/ScopeTrace";
 import { GuestCard, SignIn } from "../components/SignIn";
@@ -51,6 +52,7 @@ export function Profile() {
 
       {user.isGuest && <GuestCard />}
       <InstallCard />
+      <ProgressCard />
 
       <section className="card p-4" aria-label="Score trace">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

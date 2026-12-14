@@ -54,6 +54,7 @@ for (let i = 0; i < 7; i++) {
   if (text.includes("higher")) lo = mid + 1; else hi = mid - 1;
 }
 await pa.getByText("Verified by the server").waitFor();
+await pa.getByText(/Achievement unlocked/).first().waitFor(); // the server awarded First steps (and First hunt) for this verified win
 const hunt = Number(await pa.getByTestId("result-points").innerText());
 assert.ok(hunt > 0, "won Number Hunt");
 await pa.screenshot({ path: `${shots}/02-number-hunt-done-mobile.png`, fullPage: true });

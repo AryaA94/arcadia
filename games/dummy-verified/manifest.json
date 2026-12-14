@@ -35,5 +35,27 @@
   "banner": "banner.svg",
   "screenshots": [
     "screenshot-1.png"
+  ],
+  "achievements": [
+    {
+      "id": "first-hunt",
+      "name": "First hunt",
+      "description": "Finish a Number Hunt.",
+      "xp": 10,
+      "rule": {
+        "type": "plays_at_least",
+        "value": 1
+      }
+    },
+    {
+      "id": "quick",
+      "name": "Quick hunter",
+      "description": "Score 70 or more in Number Hunt.",
+      "xp": 20,
+      "rule": {
+        "type": "score_at_least",
+        "value": 70
+      }
+    }
   ]
 }

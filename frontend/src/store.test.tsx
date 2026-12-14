@@ -268,3 +268,42 @@ describe("leaderboard on a game page", () => {
     expect(screen.getByText(/Sign in to appear on leaderboards/)).toBeInTheDocument();
   });
 });
+
+describe("progress", () => {
+  const PROGRESS = {
+    eligible: true, xp: 130, level: 2, levelStartXp: 100, nextLevelXp: 300, earned: 1, total: 2,
+    achievements: [
+      { id: "global:first-steps", name: "First steps", description: "Finish a verified game.", xp: 20, game: null, gameName: null, earned: true, earnedAt: "2026-12-14T10:00:00+00:00" },
+      { id: "global:perfect", name: "Perfect", description: "Earn 100 points in any verified game.", xp: 40, game: null, gameName: null, earned: false, earnedAt: null },
+    ],
+  };
+
+  it("the profile shows level, XP towards the next level, and earned and locked achievements", async () => {
+    mockApi(me, { "GET /api/me/progress": () => PROGRESS, "GET /api/me/scores": () => [], "GET /api/me/stats": () => ({ games: [], verifiedPlays: 0 }) });
+    renderAt("/profile");
+    const card = await screen.findByRole("region", { name: "Progress" });
+    expect(within(card).getByTestId("level")).toHaveTextContent("2");
+    expect(within(card).getByText("170 XP to level 3")).toBeInTheDocument();
+    expect(within(card).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "15");
+    expect(within(card).getByText("1 of 2")).toBeInTheDocument();
+    expect(within(card).getByText("First steps")).toBeInTheDocument();
+    expect(within(card).getByText("(locked)")).toBeInTheDocument();
+  });
+
+  it("a guest is told how to start earning", async () => {
+    mockApi({ ...me, isGuest: true }, { "GET /api/me/progress": () => ({ ...PROGRESS, eligible: false, achievements: [] }), "GET /api/me/scores": () => [], "GET /api/me/stats": () => ({ games: [], verifiedPlays: 0 }) });
+    renderAt("/profile");
+    expect(await screen.findByText(/Sign in to earn XP and achievements/)).toBeInTheDocument();
+  });
+
+  it("a game page lists its achievements with real earn counts", async () => {
+    mockApi(me, {
+      "GET /api/games/westerndle/detail": () => DETAIL,
+      "GET /api/games/westerndle/achievements": () => ({ players: 4, achievements: [{ id: "westerndle:sharp", name: "Sharp eye", description: "Score 86 or more.", xp: 25, earned: false, earnedBy: 3 }] }),
+    });
+    renderAt("/game/westerndle");
+    const sec = await screen.findByRole("region", { name: "Achievements" });
+    expect(within(sec).getByText("Sharp eye")).toBeInTheDocument();
+    expect(within(sec).getByText(/Earned by 3 \(Sharp eye\) of 4 players/)).toBeInTheDocument();
+  });
+});

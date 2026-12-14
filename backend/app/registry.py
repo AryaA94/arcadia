@@ -38,6 +38,7 @@ DEFAULT_BOARDS = (
     {"id": "best", "label": "Best score", "metric": "best", "minPlays": 1},
     {"id": "average", "label": "Average score", "metric": "average", "minPlays": 3},
 )
+ACHIEVEMENT_RULES = ("plays_at_least", "score_at_least", "perfect", "days_played_at_least", "streak_days_at_least")
 TAG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,23}$")
 
 
@@ -69,6 +70,7 @@ class GameDef:
     screenshots: tuple[str, ...] = ()
     featured: bool = False  # the author's wish; an admin can override it at runtime
     boards: tuple[dict, ...] = DEFAULT_BOARDS  # the leaderboards this game offers
+    achievements: tuple[dict, ...] = ()  # what players can earn here (verified games only)
     module: types.ModuleType | None = field(default=None, compare=False, repr=False)
 
     @property
@@ -103,6 +105,7 @@ class GameDef:
             "screenshots": [self.file_url(s) for s in self.screenshots],
             "external": self.external,
             "leaderboards": list(self.boards),
+            "achievements": [{k: a[k] for k in ("id", "name", "description", "xp")} for a in self.achievements],
         }
 
     def public(self) -> dict:
@@ -240,7 +243,40 @@ def _read_store_fields(m: dict, folder: Path, genres: dict[str, str]) -> dict:
         raise RegistryError("featured must be true or false")
     out["featured"] = bool(m.get("featured", False))
     out["boards"] = _read_boards(m)
+    out["achievements"] = _read_achievements(m)
     return out
+
+
+def _read_achievements(m: dict) -> tuple[dict, ...]:
+    """Achievements a game offers. The server awards them from verified results; the manifest only describes them."""
+    items = m.get("achievements", [])
+    if not isinstance(items, list) or len(items) > 12:
+        raise RegistryError("achievements must be a list of up to 12")
+    out, seen = [], set()
+    for a in items:
+        if not isinstance(a, dict) or set(a) - {"id", "name", "description", "xp", "rule"}:
+            raise RegistryError('each achievement looks like {"id": "...", "name": "...", "description": "...", "rule": {"type": "plays_at_least", "value": 1}}')
+        aid, name, desc = a.get("id"), a.get("name"), a.get("description")
+        if not isinstance(aid, str) or not BOARD_ID_RE.match(aid) or aid in seen:
+            raise RegistryError("achievement ids must be unique short lowercase words")
+        if not isinstance(name, str) or not 1 <= len(name) <= 40 or not isinstance(desc, str) or not 1 <= len(desc) <= 140:
+            raise RegistryError("an achievement needs a name (up to 40 characters) and a description (up to 140)")
+        xp = a.get("xp", 25)
+        if isinstance(xp, bool) or not isinstance(xp, int) or not 0 <= xp <= 100:
+            raise RegistryError("achievement xp must be a whole number from 0 to 100")
+        rule = a.get("rule")
+        if not isinstance(rule, dict) or rule.get("type") not in ACHIEVEMENT_RULES or set(rule) - {"type", "value"}:
+            raise RegistryError(f"an achievement rule's type must be one of {ACHIEVEMENT_RULES}")
+        value = rule.get("value", 100 if rule["type"] == "perfect" else None)
+        if rule["type"] == "perfect":
+            value = 100
+        elif isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= (100 if rule["type"] == "score_at_least" else 1000):
+            raise RegistryError("an achievement rule needs a whole number value (score_at_least: 1 to 100)")
+        seen.add(aid)
+        out.append({"id": aid, "name": name, "description": desc, "xp": xp, "rule": {"type": rule["type"], "value": value}})
+    if out and m.get("type") == "sandboxed":
+        raise RegistryError("achievements need a verified or partner game: a browser game's results can't be trusted")
+    return tuple(out)
 
 
 def _read_boards(m: dict) -> tuple[dict, ...]:
