@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { CalendarDays, Search, Store, Swords, UserRound, type LucideIcon } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../useAuth";
@@ -18,11 +19,12 @@ export const TABS: { to: string; label: string; Icon: LucideIcon; end?: boolean;
 const isOn = (pathname: string, t: { to: string; also?: string[] }) => [t.to, ...(t.also ?? [])].some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
 
 function Wordmark() {
+  const gid = useId(); // two wordmarks exist (sidebar and mobile bar); each needs its own gradient id
   return (
     <Link to="/" className="flex items-center gap-2.5 no-underline" aria-label="Arcadia home">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-        <defs><linearGradient id="aw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#69e2ff" /><stop offset="1" stopColor="#c58bff" /></linearGradient></defs>
-        <rect width="30" height="30" rx="9" fill="url(#aw)" />
+        <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#69e2ff" /><stop offset="1" stopColor="#c58bff" /></linearGradient></defs>
+        <rect width="30" height="30" rx="9" fill={`url(#${gid})`} />
         <path d="M4 17 L9 17 L11 9 L15 22 L18 12 L20 16 L26 16" fill="none" stroke="#0f1220" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="bg-gradient-to-r from-[#69e2ff] to-[#c58bff] bg-clip-text text-xl font-extrabold tracking-tight text-transparent">Arcadia</span>
@@ -49,7 +51,7 @@ function SearchBox({ className = "" }: { className?: string }) {
     navigate({ pathname: "/browse", search: next.toString() ? `?${next}` : "" }, { replace: pathname === "/browse" });
   };
   return (
-    <label className={`relative block ${className}`}>
+    <label className={`relative block transition-[max-width] duration-300 ease-out md:max-w-64 md:focus-within:max-w-md ${className}`}>
       <span className="sr-only">Search games</span>
       <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-dim" />
       <input type="search" className="field !min-h-10 !pl-10" placeholder="Search games" value={value} onChange={(e) => change(e.target.value)} />

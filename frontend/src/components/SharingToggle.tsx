@@ -17,7 +17,7 @@ export function SharingToggle() {
   return (
     <section className="card p-4" aria-label="Activity sharing">
       <label className="flex items-start gap-3">
-        <input type="checkbox" className="mt-1 h-5 w-5" checked={value} onChange={(e) => change(e.target.checked)} />
+        <input type="checkbox" className="switch mt-0.5" checked={value} onChange={(e) => change(e.target.checked)} />
         <span><span className="font-medium">Show my activity to friends</span><span className="block text-sm text-dim">Your verified scores and achievements appear in your friends' activity feed. Turn it off and they won't. Leaderboards and leagues are unaffected.</span></span>
       </label>
       {err && <p role="alert" className="mt-2 text-fault">{err}</p>}

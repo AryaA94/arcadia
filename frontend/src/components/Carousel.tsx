@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useMagnetic } from "../useMotion";
 import { Link } from "react-router-dom";
 import type { CatalogGame } from "../catalog";
 import { VerifiedBadge } from "./GameCard";
@@ -10,6 +11,7 @@ const prefersReducedMotion = () => typeof window !== "undefined" && !!window.mat
 /** The store's featured games. It turns by itself only if the player hasn't asked for less motion, can be paused, and
  *  stops while the pointer or keyboard focus is on it. Previous/next buttons and dots work without any of that. */
 export function Carousel({ games }: { games: CatalogGame[] }) {
+  const magnet = useMagnetic<HTMLAnchorElement>();
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(prefersReducedMotion);
   const [hold, setHold] = useState(false);
@@ -40,7 +42,7 @@ export function Carousel({ games }: { games: CatalogGame[] }) {
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{g.name}</h2>
         <p className="text-dim">{g.tagline}</p>
         <div className="flex flex-wrap items-center gap-3">
-          <Link to={`/game/${g.key}`} className="btn px-7">View game</Link>
+          <Link ref={magnet} to={`/game/${g.key}`} className="btn px-7">View game</Link>
           <VerifiedBadge verified={g.verified} />
         </div>
       </div>

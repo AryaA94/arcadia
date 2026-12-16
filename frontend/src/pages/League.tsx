@@ -131,7 +131,8 @@ export function League() {
         </form>
         <form className="card flex flex-col gap-3 p-4" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void run(() => api("/api/leagues/join", { method: "POST", body: { code } })); }}>
           <label htmlFor="league-code" className="label">Join with a code</label>
-          <input id="league-code" className="field uppercase" placeholder="Invite code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} />
+          <input id="league-code" className="field uppercase" placeholder="Invite code" maxLength={8} value={code} aria-describedby="league-code-hint" onChange={(e) => setCode(e.target.value)} />
+          {code.trim().length > 0 && code.trim().length < 4 && <p id="league-code-hint" className="text-sm text-dim">An invite code has at least 4 characters.</p>}
           <button className="btn btn-quiet" type="submit" disabled={code.trim().length < 4}>Join league</button>
         </form>
       </div>

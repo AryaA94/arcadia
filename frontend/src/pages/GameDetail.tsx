@@ -1,4 +1,5 @@
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { useMagnetic } from "../useMotion";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { FEATURE_LABELS, formatDate, lastPlayed, scoringNote, type GameDetailData } from "../catalog";
@@ -16,6 +17,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 export function GameDetail() {
+  const magnet = useMagnetic<HTMLAnchorElement>();
   const { key = "" } = useParams();
   const { user } = useAuth();
   const { data: g, error, loading, reload } = useFetch(() => api<GameDetailData>(`/api/games/${encodeURIComponent(key)}/detail`), [key, user?.id ?? 0]);
@@ -48,7 +50,7 @@ export function GameDetail() {
             <h1 id="game-title" className="page-title !text-4xl">{g.name}</h1>
             <p className="mt-2 max-w-xl text-dim">{g.tagline}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Link to={`/play/${g.key}`} className="btn px-8" aria-label={`${st.action} ${g.name}`}>
+              <Link ref={magnet} to={`/play/${g.key}`} className="btn px-8 max-md:fixed max-md:inset-x-4 max-md:bottom-[4.75rem] max-md:z-40 max-md:shadow-[0_8px_30px_rgb(0_0_0/0.5)]" aria-label={`${st.action} ${g.name}`}>
                 {g.external && <ExternalLink size={16} aria-hidden="true" />}{st.action === "Play" ? "Play" : st.action}
               </Link>
               {/* Becoming a guest by tapping this must not reset it, so guests share the signed-out key. */}

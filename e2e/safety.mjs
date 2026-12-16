@@ -77,7 +77,15 @@ await boss.page.getByRole("tab", { name: "Audit" }).click();
 for (const action of ["user.ban", "user.unban", "report.resolve"]) await boss.page.getByText(action, { exact: true }).first().waitFor();
 
 // Alice blocks Bob, then deletes her own account.
-await alice.page.getByRole("button", { name: `Block ${names.bob}` }).click();
+// blocking is a press-and-hold: a quick click does nothing, holding it does
+const blockBtn = alice.page.getByRole("button", { name: `Block ${names.bob}` });
+await blockBtn.click();
+await alice.page.waitForTimeout(300);
+assert.ok(await blockBtn.isVisible(), "a quick click must not block anyone");
+await blockBtn.hover();
+await alice.page.mouse.down();
+await alice.page.waitForTimeout(1000);
+await alice.page.mouse.up();
 await alice.page.getByRole("button", { name: `Unblock ${names.bob}` }).waitFor();
 await alice.page.goto(`${base}/profile`);
 await alice.page.getByRole("button", { name: /Delete account/ }).click();

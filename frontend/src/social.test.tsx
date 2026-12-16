@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -135,7 +135,8 @@ describe("challenges on the friends page", () => {
     const section = await screen.findByRole("region", { name: "Challenges" });
     expect(within(section).getByText("You lost, 40 to 70.")).toBeInTheDocument();
     expect(within(section).getByText(/Ran out\. You 50, Ben didn't play\./)).toBeInTheDocument();
-    await userEvent.click(within(section).getByRole("button", { name: "Cancel challenge with Cy" }));
+    // a plain click (what a screen reader sends) confirms at once; a mouse has to hold
+    fireEvent.click(within(section).getByRole("button", { name: "Cancel challenge with Cy" }));
     expect(calls).toContain("DELETE /api/challenges/6");
     await userEvent.click(within(section).getByRole("button", { name: "Accept challenge from Ben" }));
     expect(calls).toContain("POST /api/challenges/5/accept");

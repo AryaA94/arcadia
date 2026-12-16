@@ -1,3 +1,4 @@
+import { HoldButton } from "./HoldButton";
 import { Swords } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
@@ -51,7 +52,7 @@ export function ChallengesSection({ data, error, reload }: { data: ChallengeData
                 {c.status === "pending" ? "Waiting for them to accept." : c.yourPoints !== null ? "You've played. Waiting for them." : "Play today (or tomorrow) to settle it."}
               </span>
             </span>
-            {c.direction === "outgoing" && <button className="btn btn-quiet" aria-label={`Cancel challenge with ${c.opponent.name}`} onClick={() => act(() => api(`/api/challenges/${c.id}`, { method: "DELETE" }))}>Cancel</button>}
+            {c.direction === "outgoing" && <HoldButton label={`Cancel challenge with ${c.opponent.name}`} onConfirm={() => act(() => api(`/api/challenges/${c.id}`, { method: "DELETE" }))}>Cancel</HoldButton>}
           </li>
         ))}
         {data.finished.map((c) => (

@@ -6,6 +6,7 @@ Nothing is estimated or invented: a game nobody has finished yet shows no "popul
 
 from __future__ import annotations
 
+import difflib
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -95,6 +96,13 @@ def _haystack(request: Request, g: GameDef) -> tuple[str, str]:
     return names, rest
 
 
+def _close_to_a_word(term: str, text: str) -> bool:
+    """Whether `term` is a near miss for a word in `text` (one or two slipped letters). Short words must match exactly."""
+    if len(term) < 4:
+        return False
+    return bool(difflib.get_close_matches(term, set(text.split()), n=1, cutoff=0.8))
+
+
 def _relevance(request: Request, g: GameDef, terms: list[str]) -> int | None:
     """None if some word matches nothing; otherwise higher is better (title beats tags beats the long text)."""
     names, rest = _haystack(request, g)
@@ -110,6 +118,8 @@ def _relevance(request: Request, g: GameDef, terms: list[str]) -> int | None:
             score += 2
         elif t in rest:
             score += 1
+        elif _close_to_a_word(t, names + " " + " ".join(g.tags)):
+            score += 1  # a typo: "westrndle" still finds Westerndle
         else:
             return None
     return score

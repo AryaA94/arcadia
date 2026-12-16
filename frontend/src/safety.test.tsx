@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -46,7 +46,7 @@ describe("blocking and reporting", () => {
       "POST /api/blocks": () => { blocked = [{ userId: 2, name: "Ben" }]; return { ok: true }; },
     });
     renderAt("/friends");
-    await userEvent.click(await screen.findByRole("button", { name: "Block Ben" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Block Ben" }));
     expect(await screen.findByRole("button", { name: "Unblock Ben" })).toBeInTheDocument();
     expect(calls).toContain('POST /api/blocks {"userId":2}');
   });

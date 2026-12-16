@@ -127,3 +127,27 @@
 .gm-rov { position: absolute; left: -2.5cqw; top: 0; width: 5cqw; height: 5cqw; border-radius: 50%; background: var(--gm); box-shadow: 0 0 4cqw 1.5cqw color-mix(in srgb, var(--gm) 60%, transparent); }
 @keyframes gm-descend { from { transform: translateY(-14cqw); } to { transform: translateY(14cqw); } }
 .gm-ping { position: absolute; left: 50%; top: 58%; width: 80%; aspect-ratio: 2 / 1; translate: -50% -50%; border: 1px solid color-mix(in srgb, var(--gm) 70%, transparent); border-radius: 50%; animation: gm-ring 2.8s ease-out infinite; animation-delay: calc(var(--i) * 0.9s); }
+
+/* ---- Interaction details ------------------------------------------------------------------------------------- */
+/* Hold to confirm: the fill grows while the button is held */
+.hold-fill { position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: color-mix(in srgb, var(--color-fault) 45%, transparent); pointer-events: none; }
+.hold[data-holding] .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms) linear; }
+.hold:not([data-holding]) .hold-fill { transition: transform 0.2s ease-out; }
+.hold { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+/* A switch whose thumb squashes while you press it */
+.switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; background: var(--color-line-strong); cursor: pointer; transition: background 0.2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), width 0.14s; }
+.switch:checked { background: var(--color-accent); }
+.switch:checked::after { transform: translateX(18px); }
+.switch:active::after { width: 26px; }
+.switch:checked:active::after { transform: translateX(12px); }
+@media (prefers-reduced-motion: reduce) { .switch::after, .switch { transition: none; } }
+
+/* Cards settle into place when the skeleton gives way to them */
+@keyframes handoff { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.handoff { animation: handoff 0.28s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .handoff { animation: none; } }
+
+/* Cards lean with the pointer's speed (set by useTilt) and settle back */
+.tilt { transform: perspective(700px) rotateY(var(--tx, 0deg)) rotateX(var(--ty, 0deg)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }

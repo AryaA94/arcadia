@@ -2,6 +2,7 @@ import { Ban, Check, Copy, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import { ActivityFeed } from "../components/ActivityFeed";
+import { HoldButton } from "../components/HoldButton";
 import { Avatar } from "../components/Avatar";
 import { ChallengeButton, ChallengesSection, useChallenges } from "../components/Challenges";
 import { ReportButton } from "../components/ReportButton";
@@ -67,9 +68,10 @@ export function Friends() {
         <form className="card flex min-w-0 flex-col gap-3 p-4" onSubmit={add}>
           <label htmlFor="friend-code" className="label">Add a friend</label>
           <div className="flex gap-2">
-            <input id="friend-code" className="field min-w-0 flex-1 uppercase" placeholder="Their code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} />
+            <input id="friend-code" className="field min-w-0 flex-1 uppercase" placeholder="Their code" maxLength={8} value={code} aria-describedby="friend-code-hint" onChange={(e) => setCode(e.target.value)} />
             <button className="btn" type="submit" disabled={code.trim().length < 4}>Add</button>
           </div>
+          {code.trim().length > 0 && code.trim().length < 4 && <p id="friend-code-hint" className="text-sm text-dim">A friend code has at least 4 characters.</p>}
           {msg && <p role="status" className={msg.ok ? "text-ok" : "text-fault"}>{msg.text}</p>}
         </form>
       </div>
@@ -102,8 +104,8 @@ export function Friends() {
               <span className="text-sm text-dim">{p.todayPlays ?? 0} played</span>
               <span className="num w-14 text-right text-2xl">{p.todayPoints ?? 0}</span>
               <ChallengeButton userId={p.userId} name={p.name} onSent={challenges.reload} />
-              <button className="btn btn-quiet" aria-label={`Remove ${p.name}`} onClick={() => act(() => api(`/api/friends/${p.friendshipId}`, { method: "DELETE" }))}><X size={16} aria-hidden="true" /></button>
-              <button className="btn btn-quiet" aria-label={`Block ${p.name}`} onClick={() => act(async () => { await api("/api/blocks", { method: "POST", body: { userId: p.userId } }); await blocked.reload(); })}><Ban size={16} aria-hidden="true" /></button>
+              <HoldButton label={`Remove ${p.name}`} onConfirm={() => act(() => api(`/api/friends/${p.friendshipId}`, { method: "DELETE" }))}><X size={16} aria-hidden="true" /></HoldButton>
+              <HoldButton label={`Block ${p.name}`} onConfirm={() => act(async () => { await api("/api/blocks", { method: "POST", body: { userId: p.userId } }); await blocked.reload(); })}><Ban size={16} aria-hidden="true" /></HoldButton>
               <ReportButton targetType="user" targetId={p.userId} name={p.name} />
             </li>
           ))}

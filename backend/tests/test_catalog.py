@@ -57,6 +57,13 @@ def test_a_search_with_no_matches_is_an_empty_list_not_an_error(client):
     assert client.get("/api/catalog", params={"q": "westerndle ocean"}).json()["items"] == []  # every word must match
 
 
+def test_search_forgives_a_slipped_letter_but_not_a_different_word(client):
+    names = lambda q: [g["key"] for g in client.get("/api/catalog", params={"q": q}).json()["items"]]  # noqa: E731
+    assert "westerndle" in names("westrndle") and "westerndle" in names("wetserndle")
+    assert "noise-floor" in names("noize floor")
+    assert names("qzxv") == [] and names("cat") == []  # short words must match exactly
+
+
 def test_search_text_is_treated_as_text(client):
     for q in ["' OR 1=1 --", "%", "_", "<script>alert(1)</script>", "x" * 80]:
         assert client.get("/api/catalog", params={"q": q}).status_code == 200
