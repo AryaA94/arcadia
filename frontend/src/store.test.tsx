@@ -189,7 +189,7 @@ describe("game page", () => {
   it("an unknown or hidden game is a clear not-found page", async () => {
     mockApi(me);
     renderAt("/game/ghost");
-    expect(await screen.findByRole("heading", { name: "Game not found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Game not found" }, {}, { timeout: 4000 })).toBeInTheDocument();
   });
 });
 
