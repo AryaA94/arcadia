@@ -169,7 +169,8 @@ The CSP is the same for every sandboxed game unless the manifest asks for more, 
 None of them lets a game send anything anywhere: `connect-src` stays `'none'`. Anything else is refused by the registry.
 
 To use a game you've already written for the browser, add the manifest and the two SDK calls. Keep its assets in the
-folder (relative URLs work); it can't fetch from other sites.
+folder (relative URLs work, including ES modules and fonts); it can't fetch from other sites. `games/clean-cut/` is a
+full example: a Three.js game in plain modules, with no build step.
 
 ## Noise Floor
 

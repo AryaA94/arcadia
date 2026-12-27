@@ -92,9 +92,9 @@ lists the manifest fields that feed it. Today (`/today`) and Arcade keep their o
 ## What has and hasn't been verified
 
 Tested automatically: the backend (ruff clean, about 350 tests on SQLite and again on PostgreSQL 16, including that every
-migration only adds and keeps existing rows), the frontend (eslint, `tsc`, about 85 tests, production build) and eight
+migration only adds and keeps existing rows), the frontend (eslint, `tsc`, about 85 tests, production build) and nine
 browser scripts against the real app in Chromium (`make e2e`: sign-in, games, leagues, the installable app, the sandbox,
-Noise Floor's hooks against a stand-in page, safety and admin, the store, social, responsive layout at three widths) plus a script that drives the
+Noise Floor's hooks against a stand-in page, Clean Cut, safety and admin, the store, social, responsive layout at three widths) plus a script that drives the
 partner API over real HTTP. The arcade e2e steps were flaky until the test bot stopped clicking through the mobile tab bar.
 
 **Not tested**, because it needs things this environment doesn't have: the live Render site and its custom behaviour (cold

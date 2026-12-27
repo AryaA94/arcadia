@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clean Cut</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#140c08">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body data-state="loading">
+<canvas id="view" aria-label="Kitchen counter seen from behind your food, with the chef at the far end"></canvas>
+<div class="vignette"></div>
+
+<section id="title" class="screen" aria-label="Title screen">
+  <header>
+    <h1 aria-label="Clean Cut"><span aria-hidden="true">Clean<br>Cut</span><span aria-hidden="true">Clean<br>Cut</span></h1>
+    <p class="best">High score <b id="titleBest">0</b></p>
+  </header>
+  <div class="dock">
+    <div id="cards" role="radiogroup" aria-label="Choose your food"></div>
+    <button id="play" class="primary">Play</button>
+  </div>
+</section>
+
+<section id="hud" aria-label="Game status">
+  <div class="tl"><div class="wave">Wave <b id="wave">1</b></div><div class="phase"><i id="phaseDot"></i><span id="phase">Waiting</span></div></div>
+  <div class="tr"><div class="scorebox"><div id="score">0</div><div id="combo">x1</div><div id="nerve">Front line x1.0</div></div></div>
+  <div id="toast" role="status"></div>
+  <div class="bottom">
+    <div id="hints">
+      <span><kbd>A</kbd><kbd>D</kbd> dodge</span><span><kbd>W</kbd> closer, more points</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> hold, then aim to dash</span>
+    </div>
+    <div class="body" id="body"><svg viewBox="-20 -30 40 32" aria-hidden="true"><polygon id="whole"/><polygon id="remains"/></svg><span id="leftText">100%</span></div>
+    <div class="dash" id="dash" role="img" aria-label="Dash cooldown"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle id="dashArc" cx="22" cy="22" r="18" pathLength="100"/></svg><span>Dash</span></div>
+  </div>
+  <div class="touch"><button id="tDash">Dash</button><button id="tJump">Jump</button></div>
+</section>
+
+<nav id="corner">
+  <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="soundBtn" aria-label="Sound settings"><svg viewBox="0 0 24 24"><path d="M5 4v6M5 14v6M12 4v2M12 10v10M19 4v9M19 17v3M2.5 12h5M9.5 8h5M16.5 15h5"/></svg></button>
+  <button id="muteBtn" aria-label="Mute everything" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path class="on" d="M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+</nav>
+
+<section id="pause" class="screen modal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Paused</h2>
+  <p id="pauseNote"></p>
+  <div class="mixer">
+    <button id="musicOn" aria-pressed="true">Music</button><input id="music" type="range" min="0" max="100" aria-label="Music volume"><output id="musicOut" for="music">55</output>
+    <button id="sfxOn" aria-pressed="true">Effects</button><input id="sfx" type="range" min="0" max="100" aria-label="Effects volume"><output id="sfxOut" for="sfx">80</output>
+    <div class="track"><button id="upload">Upload custom track (MP3)</button><button id="builtIn" hidden>Use built-in beat</button><p id="trackNote" role="status"></p></div>
+    <input id="file" type="file" accept="audio/*,.mp3" hidden aria-label="Choose an audio file">
+  </div>
+  <div class="row"><button id="resume" class="primary">Resume</button><button id="pRetry">Restart</button><button id="pQuit">Switch food</button></div>
+</section>
+
+<section id="over" class="screen" aria-label="Game over" aria-live="polite">
+  <h2 id="overTitle">Sliced</h2>
+  <p class="final"><span id="oScore">0</span><em id="oNew">New best</em></p>
+  <dl>
+    <div><dt id="oBestLabel">Best</dt><dd id="oBest">0</dd></div>
+    <div><dt>Wave reached</dt><dd id="oWave">1</dd></div>
+    <div><dt>Close calls</dt><dd id="oClose">0</dd></div>
+    <div><dt>Parries</dt><dd id="oParry">0</dd></div>
+  </dl>
+  <div class="row"><button id="retry" class="primary">Retry <kbd>R</kbd></button><button id="switch">Switch food</button></div>
+</section>
+
+<p id="fatal" role="alert" hidden></p>
+<noscript><p style="position:fixed;inset:40% 10%;color:#fff">Clean Cut needs JavaScript and WebGL.</p></noscript>
+<script src="/api/game-files/_sdk/arcadia-sdk.js"></script>
+<script type="module">
+  // Best scores and sound settings arrive with the hub's reply, so wait for it before the game reads them.
+  await window.Arcadia?.ready(2500);
+  await import("./src/main.js");
+</script>
+</body>
+</html>

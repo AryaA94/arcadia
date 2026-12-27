@@ -85,6 +85,15 @@ def test_sandboxed_files_carry_a_sandbox_csp(client):
     assert client.get("/api/game-files/_sdk/arcadia-sdk.js").status_code == 200
 
 
+def test_a_sandboxed_game_may_load_its_own_modules_and_fonts(client):
+    # The sandbox gives the page an opaque origin, so browsers refuse ES modules and fonts without this header.
+    r = client.get("/api/game-files/clean-cut/src/main.js", headers={"Origin": "null"})
+    assert r.status_code == 200 and "javascript" in r.headers["content-type"] and r.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in r.headers
+    for path in ("/api/game-files/westerndle/cover.webp", "/api/games", "/api/me"):  # only the public files of browser games
+        assert "access-control-allow-origin" not in client.get(path, headers={"Origin": "null"}).headers
+
+
 def test_capabilities_widen_only_that_games_csp(client):
     plain = client.get("/api/game-files/dummy-arcade/index.html").headers["content-security-policy"]
     nf = client.get("/api/game-files/noise-floor/index.html").headers["content-security-policy"]

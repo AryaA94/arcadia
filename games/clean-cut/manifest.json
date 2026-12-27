@@ -1,0 +1,42 @@
+{
+  "key": "clean-cut",
+  "name": "Clean Cut",
+  "tagline": "You are the ingredient. Dodge a chef's knife slashes down a wooden counter.",
+  "type": "sandboxed",
+  "cadence": "anytime",
+  "cover": "cover.webp",
+  "minSeconds": 5,
+  "score": {
+    "mode": "table",
+    "label": "points",
+    "steps": [[0, 0], [2500, 5], [10000, 10], [22500, 15], [40000, 20], [62500, 25], [90000, 30], [122500, 35], [160000, 40], [202500, 45], [250000, 50], [302500, 55], [360000, 60], [422500, 65], [490000, 70], [562500, 75], [640000, 80], [722500, 85], [810000, 90], [902500, 95], [1000000, 100], [1000000000, 100]]
+  },
+  "description": "A 3D dodging game in a late-night kitchen. Pick a garlic clove, a block of tofu, a stick of butter or a watermelon, then slide, jump and dash through a chef's glowing knife slashes. A hit slices a piece off you and shrinks your hitbox instead of ending the run. Moving closer to the chef scores up to double, near misses build a combo, and gold slashes can be dashed into and thrown back. It has its own late-night beat, or you can play an MP3 from your device. It runs in your browser, so its scores are marked unverified.",
+  "genres": [
+    "arcade",
+    "action"
+  ],
+  "tags": [
+    "3d",
+    "dodge",
+    "reflex",
+    "kitchen"
+  ],
+  "features": [
+    "single-player",
+    "touch-friendly",
+    "keyboard",
+    "sound"
+  ],
+  "developer": {
+    "name": "AryaA94",
+    "url": "https://github.com/AryaA94"
+  },
+  "version": "1.0.0",
+  "releaseDate": "2026-12-27",
+  "banner": "banner.webp",
+  "screenshots": [
+    "screenshot-1.webp",
+    "screenshot-2.webp"
+  ]
+}
