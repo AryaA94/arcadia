@@ -223,7 +223,11 @@ def game_file(key: str, path: str, request: Request):
     allowed = path in game.images if game.type != "sandboxed" else (inside and f.suffix not in (".py", ".pyc"))
     if not (allowed and inside and f.is_file()):
         raise HTTPException(404, "not found")
-    headers = {"Content-Security-Policy": sandbox_csp(game.capabilities)} if game.type == "sandboxed" else {}
+    headers = {}
+    if game.type == "sandboxed":
+        # The sandboxed page has an opaque origin, so without the second header browsers refuse its own ES modules and
+        # fonts. These files are public and the same for everyone, so letting any origin read them reveals nothing.
+        headers = {"Content-Security-Policy": sandbox_csp(game.capabilities), "Access-Control-Allow-Origin": "*"}
     if f.suffix == ".svg":  # an SVG opened directly can run script; images in <img> can't
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     return FileResponse(f, headers=headers)

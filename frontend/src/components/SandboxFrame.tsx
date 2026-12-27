@@ -54,6 +54,12 @@ export function SandboxFrame({ game, onSaved }: { game: Game; onSaved: () => voi
     return () => window.removeEventListener("message", handler);
   }, [bridge]);
 
+  // On a phone the game starts partly under the fixed tab bar, with its own buttons out of reach. The scroll margin
+  // below keeps it clear of the bar; "nearest" does nothing when the whole game is already in view.
+  useEffect(() => {
+    frame.current?.scrollIntoView?.({ block: "nearest" }); // braces matter: newer browsers return a promise, which React would take for a cleanup
+  }, [game.key]);
+
   return (
     <div className="flex flex-col gap-3">
       <iframe
@@ -63,7 +69,7 @@ export function SandboxFrame({ game, onSaved }: { game: Game; onSaved: () => voi
         src={game.entry ?? undefined}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
-        className="card block h-[min(70vh,520px)] w-full"
+        className="card block h-[min(70vh,520px)] w-full scroll-mb-20 md:scroll-mb-4"
       />
       <div className="card flex flex-wrap items-center gap-3 p-3 text-sm" aria-live="polite">
         <span className="chip chip-unverified">Unverified</span>
