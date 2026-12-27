@@ -189,7 +189,8 @@ describe("game page", () => {
   it("an unknown or hidden game is a clear not-found page", async () => {
     mockApi(me);
     renderAt("/game/ghost");
-    expect(await screen.findByRole("heading", { name: "Game not found" }, {}, { timeout: 4000 })).toBeInTheDocument();
+    // The page loads again once the player is known, so look and check at the same moment instead of keeping the element.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Game not found" })).toBeInTheDocument(), { timeout: 4000 });
   });
 });
 
