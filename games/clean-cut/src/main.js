@@ -143,16 +143,14 @@ function gameOver() {
 
 // ---------- UI ----------
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-const SIZE = { garlic: 22, tofu: 48, butter: 72, watermelon: 100 };
 for (const id of IDS) {
-  const f = FOODS[id], b = el('button', 'card'), top = el('span', 'top');
-  b.dataset.food = id; b.setAttribute('role', 'radio');
-  top.append(el('span', 'name', f.name), el('span', 'mult', `x${f.mult.toFixed(1)}`)); b.append(top, el('span', 'level', f.level));
-  for (const [n, v] of [['Size', SIZE[id]], ['Speed', f.speed / FOODS.garlic.speed * 100]]) { const s = el('span', 'stat', n), i = el('i'); i.style.setProperty('--v', `${v}%`); s.append(i); b.append(s); }
-  b.append(el('span', 'perk', f.perk)); b.onclick = () => select(id); $('cards').append(b);
+  const b = el('button', 'card', FOODS[id].name);
+  b.dataset.food = id; b.setAttribute('role', 'radio'); b.setAttribute('aria-describedby', 'pick');
+  b.onclick = () => select(id); $('cards').append(b);
 }
 function refreshCards() {
   for (const b of $('cards').children) { const on = b.dataset.food === selected; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  const f = FOODS[selected]; $('pick').textContent = `${f.level}, x${f.mult} score. ${f.perk}.`;
   $('titleBest').textContent = Math.max(...Object.values(save.best)).toLocaleString('en');
 }
 function select(id, focus) {
@@ -275,18 +273,16 @@ $('view').addEventListener('webglcontextrestored', () => {
 });
 
 // ---------- per-frame visuals ----------
-const TITLE_SLOTS = [[-2.25, -2.8], [-1.1, -4], [2.05, -2.6]];   // the three foods not selected
+const OFFSTAGE = 6;   // foods not selected wait out of view to the right
 function animateTitle(dt) {
-  const narrow = camera.aspect < 1.05, k = damp(7, dt);
-  let slot = 0;
-  IDS.forEach((id, i) => {
-    const r = foods[id].root, on = id === selected, [sx, sz] = on ? [0, 0] : TITLE_SLOTS[slot++];
-    const x = on ? (narrow ? 0 : .4) : sx, z = on ? -.5 : sz, far = Math.hypot(r.position.x - x, r.position.z - z);
-    r.visible = true; r.position.x = lerp(r.position.x, x, k); r.position.z = lerp(r.position.z, z, k);
-    r.position.y = Math.min(1, far * .4) * (far > .02 ? 1 : 0);
-    r.rotation.set(0, on ? r.rotation.y + dt * .6 : lerp(r.rotation.y % 6.2832, .35 * (i - 1.5), k), 0);
+  const k = damp(7, dt);
+  for (const id of IDS) {
+    const r = foods[id].root, on = id === selected, x = on ? 0 : OFFSTAGE, far = Math.abs(r.position.x - x);
+    r.position.set(lerp(r.position.x, x, k), on ? Math.min(.5, far * .2) * (far > .02 ? 1 : 0) : 0, -.5);
+    r.visible = r.position.x < OFFSTAGE - .4;
+    r.rotation.set(0, r.rotation.y + dt * .45, 0);
     const s = on ? view.squash : 1; r.scale.set(2 - s, s, 2 - s);
-  });
+  }
 }
 function springs(dt) {
   view.squashV += (-(view.squash - 1) * 320 - view.squashV * 20) * dt; view.squash = THREE.MathUtils.clamp(view.squash + view.squashV * dt, .84, 1.14);
@@ -311,8 +307,8 @@ function animateCamera(dt) {
   const narrow = Math.max(0, 1.25 - camera.aspect), sway = calm.matches ? 0 : 1, a = camera.aspect;
   let px, py, pz, lx, ly, lz, fov = 48;
   if (state === 'title' || state === 'settings' || state === 'loading') {
-    [px, py, pz, lx, ly, lz] = a < 1.05 ? [0, 2.5, 7.4, 0, 1.4, -4] : [-.1, 1.75, 5.6, .15, 1.55, -5];
-    px += Math.sin(time * .23) * .3 * sway; py += Math.sin(time * .31) * .1 * sway; fov = 46 + narrow * 22;
+    [px, py, pz, lx, ly, lz] = [0, 1.75, 4.9, 0, 1.3, -5];
+    px += Math.sin(time * .23) * .3 * sway; py += Math.sin(time * .31) * .1 * sway; fov = 44 + narrow * 30;
   } else if (state === 'over') {
     const p = sim.player, u = Math.min(1, overAge / 1.4), side = a < 1.05 ? 0 : -1.9;
     [px, py, pz, lx, ly, lz] = [p.x * .8 + side * .6, lerp(3, 2.6, u), p.z + (a < 1.05 ? 6 : 5.5), p.x + side, a < 1.05 ? -1.1 : .6, p.z - 1.2]; fov = 46 + narrow * 14;
@@ -329,8 +325,8 @@ function animateCamera(dt) {
   const q = shake * shake * .22 * sway;
   camera.position.x += Math.sin(time * 71) * q; camera.position.y += Math.sin(time * 83 + 1) * q;
   camera.lookAt(cam.look);
-  // Title: slide the picture right and up so the chef and food sit clear of the type and the menu.
-  const on = state === 'title' || state === 'settings', nx = on && a >= 1.05 ? -.13 : 0, ny = on ? (a < 1.05 ? .16 : .15) : 0;
+  // Title: slide the picture right so the food and chef sit clear of the menu.
+  const on = state === 'title' || state === 'settings', nx = on ? -.2 : 0, ny = on && a < 1.05 ? .13 : 0;
   cam.ox = lerp(cam.ox, nx, k); cam.oy = lerp(cam.oy, ny, k);
   if (Math.abs(cam.ox) + Math.abs(cam.oy) > .001) camera.setViewOffset(innerWidth, innerHeight, cam.ox * innerWidth, cam.oy * innerHeight, innerWidth, innerHeight);
   else if (camera.view?.enabled) camera.clearViewOffset();
@@ -370,7 +366,7 @@ function frame(now) {
 // Test hook, only present at #qa: `manual` stops the loop so tests can step and render on demand.
 const qa = location.hash === '#qa';
 if (qa) window.cleanCut = { get sim() { return sim; }, get state() { return state; }, fx, chef, foods, renderer, scene, camera, audio, save, advance, select, input, manual: false, render() { if (needsResize) resize(); composer.render(); } };
-resize(); IDS.forEach((id, i) => foods[id].root.position.set(i - 1.5, 0, -3));
+resize(); IDS.forEach(id => foods[id].root.position.set(id === selected ? 0 : OFFSTAGE, 0, -.5));
 toTitle();
 renderer.compile(scene, camera);
 requestAnimationFrame(frame);
