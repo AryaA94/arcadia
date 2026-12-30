@@ -1,0 +1,18 @@
+{
+  "key": "flux-bird",
+  "name": "Flux Bird",
+  "tagline": "Flappy Bird where every run rewrites the rules.",
+  "type": "sandboxed",
+  "theme": {"accent": "#0cfcff", "motion": "radar"},
+  "cadence": "anytime",
+  "cover": "cover.webp",
+  "minSeconds": 5,
+  "score": {"mode": "linear", "min": 0, "max": 50, "label": "points", "higherIsBetter": true},
+  "description": "Each run rolls a random modifier and shows it for four seconds before you fly: gravity flips, lights out, bullet hell, speed demon, portal dimensions with a hard choice between two perks, and more. It runs in your browser inside a sandbox, so its scores are marked unverified.",
+  "genres": ["arcade", "action"],
+  "tags": ["flappy", "reflex", "randomised"],
+  "features": ["single-player", "touch-friendly", "keyboard"],
+  "developer": {"name": "AryaA94", "url": "https://github.com/AryaA94"},
+  "releaseDate": "2026-12-29",
+  "screenshots": ["screenshot-1.png"]
+}

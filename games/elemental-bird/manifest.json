@@ -1,0 +1,18 @@
+{
+  "key": "elemental-bird",
+  "name": "Elemental Bird",
+  "tagline": "An auto-running platformer where the right element clears the path.",
+  "type": "sandboxed",
+  "theme": {"accent": "#44ff88", "motion": "radar"},
+  "cadence": "anytime",
+  "cover": "cover.webp",
+  "minSeconds": 5,
+  "score": {"mode": "linear", "min": 0, "max": 300, "label": "score", "higherIsBetter": true},
+  "description": "Run, jump and switch between wind, fire, ice and leaf powers to get past walls, gaps and bonus ledges. The run starts slow and keeps speeding up. It runs in your browser inside a sandbox, so its scores are marked unverified.",
+  "genres": ["arcade", "action"],
+  "tags": ["platformer", "runner", "elements"],
+  "features": ["single-player", "touch-friendly", "keyboard"],
+  "developer": {"name": "AryaA94", "url": "https://github.com/AryaA94"},
+  "releaseDate": "2026-12-29",
+  "screenshots": ["screenshot-1.png"]
+}
