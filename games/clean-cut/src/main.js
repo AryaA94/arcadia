@@ -110,9 +110,12 @@ function onEvent(type, g) {
       if (g === 2) $('hints').classList.add('gone');
       break;
     case 'attack': if (g.kind === 'gold') toast('Gold slash. Dash into it', 'gold', 1.9); break;
-    case 'warn': chef.windup(g.kind, g.warn); audio.warn(g.warn, g.gold); break;
+    case 'warn':
+      if (g.back) { audio.rattle(g.warn); shake = Math.max(shake, .4); toast('Get forward', '', Math.min(1.1, g.warn)); break; }
+      chef.windup(g.kind, g.warn); audio.warn(g.warn, g.gold); break;
     case 'feint': audio.feint(); break;
-    case 'fire': fx.fire(g); chef.slash(g.kind); audio.slash(sim.combo, g.gold); flash = .8; shake = Math.max(shake, .22); break;
+    case 'fire': fx.fire(g); if (!g.back) chef.slash(g.kind); audio.slash(sim.combo, g.gold); flash = .8; shake = Math.max(shake, .22); break;
+    case 'spent': fx.spent(g); break;
     case 'close': fx.graze(g, p, f.h); audio.close(sim.combo); punch = 1; shake = Math.max(shake, .3); if (sim.combo >= 3) chef.annoyed(sim.combo); toast(`Close call x${sim.combo}`, '', .8); break;
     case 'parry': fx.parry(p); audio.parry(); punch = 1.6; shake = .5; flash = 1.4; toast(`Parried x${sim.combo}`, 'gold', 1.2); break;
     case 'stun': chef.stun(true); fx.stun(chef.headPosition(new THREE.Vector3())); audio.land(9); shake = .45; break;
@@ -313,8 +316,9 @@ function animateCamera(dt) {
     const p = sim.player, u = Math.min(1, overAge / 1.4), side = a < 1.05 ? 0 : -1.9;
     [px, py, pz, lx, ly, lz] = [p.x * .8 + side * .6, lerp(3, 2.6, u), p.z + (a < 1.05 ? 6 : 5.5), p.x + side, a < 1.05 ? -1.1 : .6, p.z - 1.2]; fov = 46 + narrow * 14;
   } else {
-    const p = sim.player;
-    [px, py, pz, lx, ly, lz] = [p.x * .5, 2.75 + p.y * .12, 6.4 + p.z * .82 + narrow * 3, p.x * .32, .45, -7 + p.z * .5]; fov = 50 + narrow * 20;
+    // Stay back while the boomerang is behind the food, so it is never off screen.
+    const p = sim.player, z = sim.groups.some(g => g.back) ? Math.max(p.z, .8) : p.z;
+    [px, py, pz, lx, ly, lz] = [p.x * .5, 2.75 + p.y * .12, 6.4 + z * .82 + narrow * 3, p.x * .32, .45, -7 + z * .5]; fov = 50 + narrow * 20;
     px += Math.sin(time * .7) * .05 * sway; py += Math.sin(time * 1.1) * .035 * sway;
   }
   const k = damp(state === 'over' ? 2.6 : state === 'playing' ? 9 : 3.2, dt);
@@ -341,9 +345,10 @@ function advance(real) {
   time += dt;
   if (state === 'title' || state === 'settings') { springs(real); animateTitle(real); const q = foods[selected].root.position; fx.ground(q.x, q.y, q.z, FOODS[selected].w, FOODS[selected].d); }
   if (state === 'playing') { springs(dt); animatePlayer(dt); if (sim.stun === 0 && chef.pose === 'stun') chef.stun(false); }
-  chef.update(dt, time); kitchen.update(time, ratio);
+  const cleaver = sim?.groups.find(g => (g.boomerang && g.fired) || g.back);
+  chef.holdCleaver(!cleaver); chef.update(dt, time); kitchen.update(time, ratio);
   flash = Math.max(0, flash - real * 7); renderer.toneMappingExposure = 1 + flash * .18;
-  fx.update(dt, time, innerHeight * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)), sim ? { garnish: sim.garnish, mends: sim.player.cuts.length > 0, passed: sim.player.z } : {});
+  fx.update(dt, time, innerHeight * ratio / (2 * Math.tan(camera.fov * Math.PI / 360)), sim ? { garnish: sim.garnish, mends: sim.player.cuts.length > 0, passed: sim.player.z, cleaver } : {});
   animateCamera(real);
 }
 

@@ -6,6 +6,8 @@ export const HALF_WIDTH = 3;        // counter edge
 export const SPAWN_Z = -13;         // where slashes leave the chef's knife
 export const END_Z = 7;             // where they fade out behind the camera
 export const Z_MIN = -5, Z_MAX = 1.6; // how far you may advance on the chef, or back away
+export const Z_SPEED = .7;            // fraction of a food's speed it keeps when moving along the counter
+export const STICK_Z = 2.6, RETURN_END = -1.4, RETURN_SPEED = 6;   // boomerang: where it sticks, how far back up the counter it gets
 export const BLADE = 0.05;          // slash half-thickness, also the rendered half-thickness
 export const GRAVITY = 24;
 export const TUCK_SCALE = 0.65;
@@ -182,6 +184,14 @@ export function tuning(wave) {
   };
 }
 
+// How long the boomerang rattles before it comes back. Long enough for someone at the very back to react, then
+// reach the safe half at 75% speed without dashing, plus a cushion that shrinks with the waves.
+export const safeZ = food => RETURN_END - food.d / 2;
+export function rattleTime(food, wave) {
+  const run = (Z_MAX - safeZ(food)) / (food.speed * Z_SPEED * .75), chase = (STICK_Z - RETURN_END) / RETURN_SPEED;
+  return Math.max(.8, REACTION + 1 / food.grip + run - chase + .5 - .3 * tuning(wave).d);
+}
+
 // ---------- patterns ----------
 const TOP = 3.3, WIDE = HALF_WIDTH + .15;
 const vert = x => [x, 0, x, TOP];
@@ -221,14 +231,18 @@ const makers = {
     for (let y = ph; y < TOP; y += .75) segs.push([-WIDE, y, WIDE, y]);
     return { segs, pockets };
   },
+  boomerang: c => ({ segs: [vert(c.px + c.jit(.3))], boomerang: true }),
   cross: c => ({ segs: [sweepSeg(), vert(c.px + c.jit(.3))], jump: true }),
 };
+// The way back: edge to edge, rungs closer than the smallest tucked food, higher than the best jump.
+export const returnWall = () => Array.from({ length: 7 }, (_, i) => [-WIDE, .2 + i * .4, WIDE, .2 + i * .4]);
 export const KINDS = Object.keys(makers);
 
 export function kindsFor(wave) {
   const k = ['single', 'double', 'sweep'];
   if (wave >= 2) k.push('diagonal', 'xcut');
   if (wave >= 3) k.push('grid', 'triple');
+  if (wave >= 4) k.push('boomerang');
   if (wave >= 6) k.push('cross');
   return k;
 }

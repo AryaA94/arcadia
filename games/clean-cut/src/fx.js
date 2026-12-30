@@ -1,6 +1,6 @@
 // Pooled visual effects. Everything is allocated once; gameplay only shows, hides and moves it.
 import * as THREE from 'three';
-import { BLADE, HALF_WIDTH, SPAWN_Z, FOODS } from './rules.js';
+import { BLADE, HALF_WIDTH, SPAWN_Z, STICK_Z, RETURN_END, FOODS } from './rules.js';
 import * as T from './textures.js';
 
 const POOL = 72;
@@ -72,6 +72,11 @@ export function buildFx(scene) {
   for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(leafGeo, leafMat); l.rotation.y = i * 1.257; l.castShadow = true; sprig.add(l); }
   const halo = new THREE.Mesh(new THREE.RingGeometry(.5, .56, 48).rotateX(-Math.PI / 2), flat(GOLD)); sprig.visible = halo.visible = false; scene.add(sprig, halo);
 
+  // The boomerang cleaver itself: one is ever in play.
+  const cleaver = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: '#dfe3e8', metalness: .75, roughness: .3, emissive: '#ff2a12', emissiveIntensity: 0 });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.15, .05), steel), grip = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .62, 12), new THREE.MeshStandardMaterial({ color: '#2a1610', roughness: .6 }));
+  slab.position.y = -.35; grip.position.set(-.2, .52, 0); slab.castShadow = grip.castShadow = true; cleaver.add(slab, grip); cleaver.visible = false; scene.add(cleaver);
+
   const sparks = new Particles(scene, 420, true), juice = new Particles(scene, 260, false);
   const slashLight = new THREE.PointLight('#ff5a3c', 0, 9, 1.6); scene.add(slashLight);
 
@@ -107,16 +112,16 @@ export function buildFx(scene) {
     /** End of a run: scraps on the board stay put. */
     keepScraps() { for (const p of pieces) p.fades = 0; },
     fire(g) {
-      const color = colorOf(g), dim = Math.min(1, 2.2 / Math.sqrt(g.segs.length + 2));   // dense grids must not bloom into fog
+      const color = colorOf(g), dim = g.back ? .3 : Math.min(1, 2.2 / Math.sqrt(g.segs.length + 2)), thick = g.back ? .35 : 1;   // dense grids must not bloom into fog
       for (const seg of g.segs) {
         const s = slots.find(q => !q.group); if (!s) break;
         const col = g.gold ? GOLD : isSweep(seg) && g.jump ? ICE : RED;
         const [x1, y1, x2, y2] = seg, len = Math.hypot(x2 - x1, y2 - y1);
-        s.group = g; s.seg = seg; s.fade = 1; s.ground = Math.min(y1, y2) < .01;
+        s.group = g; s.seg = seg; s.thick = BLADE * 2 * thick; s.fade = 1; s.ground = Math.min(y1, y2) < .01;
         for (const m of [s.trail, s.line]) m.material.color.copy(col).multiplyScalar(dim);
-        s.core.material.color.copy(col).lerp(HOT, g.gold ? .15 : .3).multiplyScalar(dim);
-        s.core.scale.set(len, BLADE * 2, .07); s.trail.scale.set(len, 1, 2.6);
-        s.pivot.rotation.z = Math.atan2(y2 - y1, x2 - x1); s.pivot.position.set((x1 + x2) / 2, (y1 + y2) / 2, SPAWN_Z);
+        s.core.material.color.copy(col).lerp(HOT, g.gold || g.back ? .15 : .3).multiplyScalar(dim);
+        s.core.scale.set(len, s.thick, .07); s.trail.scale.set(len, 1, 2.6);
+        s.pivot.rotation.z = Math.atan2(y2 - y1, x2 - x1); s.pivot.position.set((x1 + x2) / 2, (y1 + y2) / 2, g.z);
         s.line.position.set(y1 <= y2 ? x1 : x2, .012, SPAWN_Z); s.line.scale.set(.06, 1, .01);
         s.pivot.visible = true; s.line.visible = s.ground;
         if (s.ground) sparks.burst(8, s.line.position.x, .05, SPAWN_Z + .5, 5, WHITE, .08, .5, 8);
@@ -151,6 +156,7 @@ export function buildFx(scene) {
       const s = slots.find(q => q.group === g), x = s && !isSweep(s.seg) ? s.seg[0] + (s.seg[2] - s.seg[0]) * .15 : p.x;
       sparks.burst(34, (x + p.x) / 2, isSweep(g.segs[0]) ? .3 : p.y + h * .5, p.z, 6, colorOf(g).clone().lerp(WHITE, .5), .08, .5, 7);
     },
+    spent(g) { for (let x = -2.8; x <= 2.8; x += .7) sparks.burst(6, x, .1, g.z, 3, WHITE, .07, .5, 8); },
     parry(p) {
       sparks.burst(110, p.x, p.y + .5, p.z - .5, 10, GOLD, .12, .9, 7);
       ring.position.set(p.x, .05, p.z); ring.visible = true; ringLife = 1;
@@ -168,25 +174,33 @@ export function buildFx(scene) {
 
     reset() {
       for (const s of slots) s.hide();
-      sprig.visible = halo.visible = false; contact.visible = false;
+      sprig.visible = halo.visible = contact.visible = cleaver.visible = false;
       for (const s of smears) { s.life = 0; s.m.visible = false; }
       smearX = 99; ringLife = 0; ring.visible = false; slashLight.intensity = 0;
       sparks.clear(); juice.clear(); clearPieces();
     },
 
-    update(dt, t, px, { garnish = null, mends = false, passed = 0 } = {}) {
+    update(dt, t, px, { garnish = null, mends = false, passed = 0, cleaver: thrown = null } = {}) {
       let lit = null;
       for (const s of slots) {
         const g = s.group; if (!g) continue;
         if (g.done) { s.pivot.visible = false; s.fade -= dt * 3; s.line.material.opacity = Math.max(0, s.fade) * .5; if (s.fade <= 0) s.hide(); continue; }
-        s.pivot.position.z = g.z; s.trail.scale.z = (g.reflected ? -1 : 1) * Math.min(2.6, Math.abs(g.z - SPAWN_Z) + .3);
-        const past = g.resolved && !g.reflected ? Math.max(0, 1 - (g.z - passed) / 3) : 1;
-        s.trail.material.opacity = past * .9; s.core.scale.y = BLADE * 2 * past;
+        s.pivot.position.z = g.z; s.trail.scale.z = (g.reflected || g.back ? -1 : 1) * Math.min(g.back ? 1.2 : 2.6, Math.abs(g.z - (g.back ? STICK_Z : SPAWN_Z)) + .3);
+        const past = g.back ? .45 + .55 * Math.min(1, (g.z - RETURN_END) / 1.5) : g.resolved && !g.reflected ? Math.max(0, 1 - (g.z - passed) / 3) : 1;
+        s.trail.material.opacity = past * .9; s.core.scale.y = s.thick * past;
         // The scorch on the wood trails behind the blade. Nothing is drawn ahead of it.
         const burn = Math.min(2.4, Math.abs(g.z - SPAWN_Z)); s.line.scale.z = burn; s.line.position.z = g.z + (g.reflected ? burn : -burn) / 2; s.line.material.opacity = .7 * past;
         if (past <= 0) s.pivot.visible = false;
         if (s.ground && past > .4 && Math.random() < dt * 90 / Math.sqrt(g.segs.length)) sparks.add(s.line.position.x, .05, g.z, (Math.random() - .5) * 3, 1 + Math.random() * 3, 3 + Math.random() * 5, WHITE, .06, .35);
         if (past > .4 && (!lit || g.z > lit.z)) lit = g;
+      }
+      cleaver.visible = !!thrown;
+      if (thrown) {
+        const g = thrown, u = Math.min(1, g.t / g.warn), out = g.back && g.fired;
+        steel.emissiveIntensity = g.back ? .04 + u * u * .22 : 0; cleaver.scale.setScalar(out ? 1.5 : 1.15);
+        if (!g.back) { cleaver.position.set(g.segs[0][0], .95, g.z); cleaver.rotation.set(t * 22, Math.PI / 2, 0, 'YXZ'); }
+        else if (!out) { const a = .04 + u * u * .2; cleaver.position.set(g.x, .62, STICK_Z); cleaver.rotation.set(Math.sin(t * 61) * a - .25, .35, Math.sin(t * 47) * a, 'YXZ'); if (Math.random() < dt * 40 * u) sparks.burst(2, g.x, .08, STICK_Z, 3, WHITE, .06, .35, 8); }
+        else { const k = (STICK_Z - g.z) / (STICK_Z - RETURN_END); cleaver.position.set(g.x * (1 - k), .7, g.z); cleaver.rotation.set(Math.PI / 2, 0, t * 26); sparks.add((Math.random() - .5) * 6, .06, g.z, 0, 2, -3, WHITE, .06, .3); }
       }
       slashLight.intensity = lit ? 20 : 0;
       if (lit) { const s = lit.segs[0]; slashLight.color.copy(colorOf(lit)).multiplyScalar(.2); slashLight.position.set(lit.segs.length === 1 && !isSweep(s) ? (s[0] + s[2]) / 2 : 0, 1.1, lit.z); }

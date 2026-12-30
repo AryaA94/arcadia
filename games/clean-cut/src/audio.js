@@ -107,6 +107,11 @@ export function buildAudio() {
       const os = [1, 1.493, 2.76].map(m => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(190 * m, t); o.frequency.exponentialRampToValueAtTime((gold ? 520 : 400) * m, t + dur); o.connect(f); o.start(t); o.stop(t + dur + .12); return o; });
       f.connect(g).connect(sfx); hum = { os, g };
     },
+    // The thunk of the blade landing behind you, then a rattle that speeds up until it tears loose.
+    rattle(dur) {
+      if (!live()) return; thud(.7);
+      for (let t = .16, gap = .13; t < dur; t += gap, gap = Math.max(.035, gap * .88)) { const u = t / dur; tone('triangle', 1900 + 700 * u, 1500, .05 + .1 * u, .002, .05, t); hiss('bandpass', 3200, 2400, 4, .06 + .1 * u, .001, .03, t); }
+    },
     feint() { if (live()) { stopHum(); hiss('bandpass', 1500, 400, 2, .1, .01, .15); } },
     // Whoosh, then the bite of the edge, then ringing steel. Climbs with the combo.
     slash(combo, gold) {

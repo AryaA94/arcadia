@@ -1,6 +1,7 @@
 // One run of the game. Retry = `new Sim(...)`, so nothing can leak between runs.
 import {
   FOODS, HALF_WIDTH, SPAWN_Z, END_Z, Z_MIN, Z_MAX, GRAVITY, TUCK_SCALE, TUCK_TIME,
+  Z_SPEED, STICK_Z, RETURN_END, RETURN_SPEED, rattleTime, returnWall,
   hits, scaleOutline, slice, area, DEAD_BELOW, extent, xRange, tuning, kindsFor, finaleFor, makeAttack,
 } from './rules.js';
 
@@ -74,7 +75,7 @@ export class Sim {
     const k = 1 - Math.exp(-grip * dt);
     const tx = boost > 1 ? p.dashX : ix, tz = boost > 1 ? p.dashZ : iz;
     p.vx += (tx * f.speed * boost - p.vx) * k;
-    p.vz += (tz * f.speed * .7 * boost - p.vz) * k;
+    p.vz += (tz * f.speed * Z_SPEED * boost - p.vz) * k;
     p.x += p.vx * dt; p.z += p.vz * dt;
     const [lo, hi] = xRange(p.outline);
     if (p.x < lo || p.x > hi) { p.x = clamp(p.x, lo, hi); p.vx = 0; }
@@ -110,7 +111,7 @@ export class Sim {
 
   direct(dt) {
     if (this.stun > 0) { this.stun = Math.max(0, this.stun - dt); return; }
-    if (this.groups.some(g => !g.resolved)) return;
+    if (this.groups.some(g => !g.resolved || g.boomerang)) return;   // a boomerang is not over until it is back
     if ((this.wait -= dt) > 0) return;
     if (!this.queue.length) return this.nextWave();
     this.launch(this.queue.shift());
@@ -161,7 +162,9 @@ export class Sim {
       if (g.z <= SPAWN_Z) { g.done = true; this.stun = 2.4; this.emit('stun'); }
       return;
     }
+    if (g.back) return this.moveBack(g, dt);
     const from = g.z; g.z += g.speed * dt;
+    if (g.boomerang && g.z >= STICK_Z) { g.z = STICK_Z; if (g.resolved) return this.stick(g); }
     if (g.z > END_Z) g.done = true;
     if (g.resolved) return;
 
@@ -174,6 +177,22 @@ export class Sim {
       else if (!g.graze) g.graze = [[-GRAZE, 0], [GRAZE, 0], [0, -GRAZE], [0, GRAZE]].some(([x, y]) => hits(g.segs, o, p.x + x, p.y + y));
     }
     if (from > far) this.resolve(g);
+  }
+  // The cleaver bites into the back edge, rattles for `warn` seconds, then `moveBack` takes over.
+  stick(g) {
+    g.done = true;
+    this.groups.push({
+      kind: 'boomerang', back: true, segs: returnWall(), x: g.segs[0][0], t: 0, warn: rattleTime(this.food, this.wave),
+      speed: RETURN_SPEED, z: STICK_Z, fired: false, resolved: false, done: false, graze: false, struck: false, reflected: false, warned: false,
+    });
+  }
+  moveBack(g, dt) {
+    const p = this.player, half = this.food.d / 2 * (p.tuck > 0 ? TUCK_SCALE : 1), from = g.z;
+    g.z = Math.max(RETURN_END, g.z - g.speed * dt);
+    if (!g.struck && p.invuln === 0 && from >= p.z - half && g.z <= p.z + half && hits(g.segs, this.hitbox(), p.x, p.y)) { this.strike(g); if (this.over) return; }
+    if (g.z > RETURN_END) return;
+    g.done = true; g.graze = g.z - (p.z + half) < GRAZE;
+    this.emit('spent', g); this.resolve(g);
   }
   inParryReach(g) {
     const e = extent(this.player.outline), dx = g.segs[0][0] - this.player.x;

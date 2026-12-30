@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim.js';
-import { freeIntervals, extent, HALF_WIDTH, FOODS } from '../src/rules.js';
+import { freeIntervals, extent, safeZ, HALF_WIDTH, FOODS } from '../src/rules.js';
 export const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const idle = { x: 0, z: 0, jump: false, dash: false };
 
@@ -11,7 +11,9 @@ const plans = new WeakMap();
 export function bot(sim, z = .4) {
   const p = sim.player, f = sim.food;
   const eta = g => (p.z - f.d / 2 - g.z) / g.speed;
-  const g = sim.groups.filter(g => !g.resolved && g.fired && g.t > g.warn + .25).sort((a, b) => eta(a) - eta(b))[0];
+  const back = sim.groups.find(g => g.back && (g.fired || g.t > .25));
+  if (back) z = Math.min(z, safeZ(f) - .25);
+  const g = sim.groups.filter(g => !g.back && !g.resolved && g.fired && g.t > g.warn + .25).sort((a, b) => eta(a) - eta(b))[0];
   const hold = Math.max(-1, Math.min(1, (z - p.z) * 2));
   if (!g) return { ...idle, z: hold };
   if (plans.get(g)?.outline !== p.outline) plans.set(g, { outline: p.outline, free: null });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim.js';
-import { hits, extent, xRange, SPAWN_Z, FOODS, TUCK_SCALE } from '../src/rules.js';
+import { hits, extent, xRange, SPAWN_Z, Z_MAX, Z_MIN, REACTION, safeZ, FOODS, TUCK_SCALE } from '../src/rules.js';
 import { bot, seeded } from './bot.js';
 const idle = { x: 0, z: 0, jump: false, dash: false };
 
@@ -112,4 +112,29 @@ test('dash: pressing during the cooldown waits, then fires as soon as it is read
 test('dash: you can turn mid-burst', () => {
   const { sim } = dashRun('tofu', [[1, { ...press, x: 1 }], [4, { ...hold, x: 1 }], [8, { ...hold, x: -1 }]]);
   assert.ok(sim.player.vx < -sim.food.speed);
+});
+
+// Throws a boomerang wide of the food, then plays `input(sim, stuckFor)` until it is spent.
+const boomerang = (id, wave, z, input) => {
+  const t = withGroup(id, { segs: wall(2.9), boomerang: true }); t.sim.wave = wave; t.sim.player.z = z; t.sim.player.x = -1;
+  t.run(() => { const b = t.sim.groups.find(g => g.back); return { ...idle, ...input(t.sim, b ? b.t : -1) }; }); return t;
+};
+test('boomerang: the back half is cut whatever you do there, and the front half never is', () => {
+  for (const id of Object.keys(FOODS)) {
+    for (const act of [{}, { x: -1 }, { jump: true }, { dash: true }, { jump: true, dash: true }]) for (const z of [Z_MAX, .4, safeZ(FOODS[id]) + .4])
+      assert.equal(boomerang(id, 4, z, () => act).sim.player.cuts.length, 1, `${id} at ${z} ${JSON.stringify(act)}`);
+    for (const z of [safeZ(FOODS[id]) - .01, Z_MIN]) assert.equal(boomerang(id, 4, z, () => ({})).sim.player.cuts.length, 0, `${id} at ${z}`);
+  }
+});
+test('boomerang: from the very back, every food gets clear at 75% speed without dashing', () => {
+  for (const id of Object.keys(FOODS)) for (const wave of [4, 12, 40]) {
+    const t = boomerang(id, wave, Z_MAX, (s, stuck) => ({ z: stuck > REACTION && s.player.z > safeZ(s.food) - .1 ? -.75 : 0 }));
+    assert.equal(t.sim.player.cuts.length, 0, `${id} wave ${wave}`);
+  }
+});
+test('boomerang: nothing else is thrown until it is spent, and it starts at wave 4', () => {
+  const sim = new Sim('tofu', { rng: seeded(3) }); let first = 0;
+  const launch = sim.launch.bind(sim); sim.launch = k => { assert.ok(!sim.groups.some(g => g.back || g.boomerang)); if (k === 'boomerang') first ||= sim.wave; launch(k); };
+  while (sim.wave < 9) sim.step(1 / 60, bot(sim));
+  assert.equal(first, 4);
 });

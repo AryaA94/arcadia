@@ -8,19 +8,21 @@ import * as T from './textures.js';
 const POSES = {
   idle:     { r: [-.75, .32, -1.15, .5], l: [-.75, .32, -1.15, .5], body: [.05, 0, .12] },
   single:   { r: [-2.85, .15, -.5, .5], l: [-.6, .5, -1.3, .4], body: [-.1, .25, .05] },
+  boomerang:{ r: [-.6, .5, -1.3, .4], l: [-2.85, .15, -.5, .5], body: [-.1, -.25, .05] },
   sweep:    { r: [-1.25, 1.35, -.25, .1], l: [-1.1, .1, -1.5, .3], body: [.08, -.75, .05] },
   diagonal: { r: [-2.5, .95, -.35, .3], l: [-.7, .4, -1.3, .3], body: [-.05, -.35, .05] },
   xcut:     { r: [-2.6, -.4, -.75, .3], l: [-2.6, -.4, -.75, .3], body: [-.12, 0, .1] },
   grid:     { r: [-1.9, 1.5, -.45, .2], l: [-1.9, 1.5, -.45, .2], body: [-.18, 0, .16] },
   gold:     { r: [-3.05, .02, -.05, .05], l: [-1.2, .2, -1.7, .4], body: [-.2, 0, .2] },
   hitR:     { r: [-.55, -.15, -.12, .1], l: [-.4, .7, -.9, .3], body: [.34, -.35, -.1] },
+  hitL:     { r: [-.4, .7, -.9, .3], l: [-.55, -.15, -.12, .1], body: [.34, .35, -.1] },
   hitSweep: { r: [-1.2, -.75, -.2, 0], l: [-.4, .8, -.9, .3], body: [.2, .85, -.05] },
   hitBoth:  { r: [-.5, .75, -.1, .1], l: [-.5, .75, -.1, .1], body: [.38, 0, -.15] },
   stun:     { r: [-.9, 1.75, -.5, -.5], l: [-.7, 1.6, -.7, -.5], body: [-.42, .3, -.45] },
   win:      { r: [-.35, .22, -.35, .2], l: [-.35, .22, -.35, .2], body: [-.06, 0, .3] },
 };
 const windFor = k => POSES[k] ? k : { double: 'xcut', triple: 'grid', cross: 'grid' }[k] ?? 'single';
-const hitFor = k => k === 'sweep' ? 'hitSweep' : ['xcut', 'grid', 'double', 'triple', 'cross'].includes(k) ? 'hitBoth' : 'hitR';
+const hitFor = k => k === 'boomerang' ? 'hitL' : k === 'sweep' ? 'hitSweep' : ['xcut', 'grid', 'double', 'triple', 'cross'].includes(k) ? 'hitBoth' : 'hitR';
 
 export function buildChef(scene) {
   const root = new THREE.Group(); root.position.set(0, -2.2, SPAWN_Z - 4.2); root.scale.setScalar(1.32); scene.add(root);
@@ -132,7 +134,7 @@ export function buildChef(scene) {
     k.rotation.y = side > 0 ? 0 : Math.PI;
     const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: new THREE.Color(2, 1.9, 1.7), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     glint.position.set(0, kind === 'gyuto' ? -2.5 : -1.8, .2); glint.scale.setScalar(0); wrist.add(glint);
-    return { shoulder, elbow, wrist, glint, side, geo: sleeve() };
+    return { shoulder, elbow, wrist, glint, knife: k, side, geo: sleeve() };
   }
   const R = arm(-1, 'gyuto'), L = arm(1, 'cleaver');
 
@@ -150,6 +152,7 @@ export function buildChef(scene) {
     root,
     windup(kind, warn) { if (!stunned) { set(windFor(kind), 4.5 / warn); glintT = -warn * .45; goldTarget = kind === 'gold' ? 1 : 0; } },
     slash(kind) { set(hitFor(kind), 26); goldTarget = 0; },
+    holdCleaver(on) { L.knife.visible = on; },                                  // out of hand while it is in the air
     idle() { if (!stunned) set('idle', 4); },
     stun(on) { stunned = on; goldTarget = 0; set(on ? 'stun' : 'idle', on ? 14 : 4); feel(on ? 'shock' : 'angry', on ? 9 : 2.5); },
     win() { set('win', 3); feel('smug', 99); laugh = 1.6; },
