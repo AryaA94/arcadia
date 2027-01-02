@@ -31,6 +31,10 @@ Building fronts (`a/city_*.webp`): Facade 009, 017, 018B, 021B, 022B, 023B, 024B
 
 Cliffs (`a/marble_cliff_03.jpg`), hillside (`a/aerial_rocks_04.jpg`), stone walls (`a/coral_stone_wall*.jpg`), roof tiles (`a/clay_roof.jpg`, from Clay Roof Tiles 02) and the sky (`a/sky_coast.jpg`, `a/env_coast.hdr`, from Kloppenheim 06 Pure Sky) are from [Poly Haven](https://polyhaven.com) (CC0). Houses, boats and the lighthouse are made by the game code.
 
+## Alpine Snow
+
+Cliffs and stone walls are the Coastal Highway ones above; the sky (`a/sky_alps.jpg`, `a/env_alps.hdr`) is from Belfast Sunset Pure Sky on [Poly Haven](https://polyhaven.com) (CC0). Peaks, chalets, church, cable cars and snowmen are made by the game code.
+
 ## Sounds (`snd/`)
 
 "Oculus Audio Pack 01" by Oculus VR, LLC (https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Whooshes, glass, metal drops, train and the sea, lake and city backgrounds; trimmed, repitched, looped and mixed.
