@@ -13,7 +13,7 @@ from app.db import AuditLog, Launch, Score
 from app.main import create_app
 from app.registry import RegistryError, load_registry
 
-KEYS = {"westerndle", "noise-floor", "dummy-arcade", "dummy-verified", "clean-cut", "flux-bird"}
+KEYS = {"westerndle", "noise-floor", "dummy-arcade", "dummy-verified", "clean-cut", "flux-bird", "breakline"}
 
 
 @pytest.fixture()
@@ -32,7 +32,7 @@ def keys(resp):
 
 def test_the_catalog_lists_every_game_with_store_fields(client):
     body = client.get("/api/catalog").json()
-    assert {g["key"] for g in body["items"]} == KEYS and body["total"] == 6
+    assert {g["key"] for g in body["items"]} == KEYS and body["total"] == 7
     westerndle = next(g for g in body["items"] if g["key"] == "westerndle")
     assert westerndle["genres"] == ["puzzle", "trivia"] and westerndle["cover"].endswith("cover.webp")
     assert westerndle["releaseDate"] == "2026-11-17" and westerndle["isFavorite"] is False
@@ -73,9 +73,9 @@ def test_search_text_is_treated_as_text(client):
 def test_filters_combine(client):
     assert set(keys(client.get("/api/catalog", params={"genre": "puzzle"}))) == {"westerndle", "noise-floor", "dummy-verified"}
     assert keys(client.get("/api/catalog", params={"genre": "puzzle", "feature": "sound"})) == ["noise-floor"]
-    assert set(keys(client.get("/api/catalog", params={"cadence": "anytime"}))) == {"dummy-arcade", "clean-cut", "flux-bird"}
+    assert set(keys(client.get("/api/catalog", params={"cadence": "anytime"}))) == {"dummy-arcade", "clean-cut", "flux-bird", "breakline"}
     assert set(keys(client.get("/api/catalog", params={"type": "external"}))) == {"westerndle"}
-    assert set(keys(client.get("/api/catalog", params={"verified": "false"}))) == {"noise-floor", "dummy-arcade", "clean-cut", "flux-bird"}
+    assert set(keys(client.get("/api/catalog", params={"verified": "false"}))) == {"noise-floor", "dummy-arcade", "clean-cut", "flux-bird", "breakline"}
     assert client.get("/api/catalog", params={"genre": "no-such-genre"}).json()["items"] == []
     assert client.get("/api/catalog", params={"type": "magic"}).status_code == 422
 
@@ -84,7 +84,7 @@ def test_facets_count_what_exists(client):
     f = client.get("/api/catalog").json()["facets"]
     assert {g["id"]: g["count"] for g in f["genres"]}["puzzle"] == 3
     assert {g["id"]: g["label"] for g in f["genres"]}["puzzle"] == "Puzzle"
-    assert f["cadence"] == {"anytime": 3, "daily": 3}
+    assert f["cadence"] == {"anytime": 4, "daily": 3}
     assert {x["id"] for x in f["features"]} <= {"single-player", "multiplayer", "daily-challenge", "touch-friendly", "keyboard", "sound"}
 
 
@@ -120,7 +120,7 @@ def test_invalidated_scores_do_not_count(app, client, alice):
 def test_pagination(client):
     first = client.get("/api/catalog", params={"limit": 3, "sort": "name"}).json()
     second = client.get("/api/catalog", params={"limit": 3, "page": 2, "sort": "name"}).json()
-    assert len(first["items"]) == 3 and len(second["items"]) == 3 and first["pages"] == 2 == second["pages"]
+    assert len(first["items"]) == 3 and len(second["items"]) == 3 and first["pages"] == 3 == second["pages"]
     assert not {g["key"] for g in first["items"]} & {g["key"] for g in second["items"]}
     assert client.get("/api/catalog", params={"page": 99}).json()["items"] == []
     assert client.get("/api/catalog", params={"limit": 51}).status_code == 422
@@ -143,8 +143,8 @@ def test_the_stats_cache_holds_numbers_for_a_moment(tmp_path):
 def test_store_sections_only_show_what_is_true(client):
     body = client.get("/api/store").json()
     assert {g["key"] for g in body["featured"]} == {"westerndle", "noise-floor"}
-    assert [g["key"] for g in body["recentlyAdded"][:2]] == ["flux-bird", "clean-cut"]  # added 2026-12-29 and 2026-12-27
-    assert {g["key"] for g in body["recentlyAdded"][2:4]} == {"dummy-arcade", "dummy-verified"}  # both added 2026-12-12; then Westerndle, then Noise Floor
+    assert [g["key"] for g in body["recentlyAdded"][:3]] == ["breakline", "flux-bird", "clean-cut"]  # added 2027-01-02, 2026-12-29 and 2026-12-27
+    assert {g["key"] for g in body["recentlyAdded"][3:5]} == {"dummy-arcade", "dummy-verified"}  # both added 2026-12-12; then Westerndle, then Noise Floor
     assert body["popular"] == [] and body["trending"] == []  # nobody has finished a game yet
     assert body["recentlyPlayed"] == [] and body["recommended"] == []
     ids = {c["id"] for c in body["collections"]}
@@ -193,7 +193,7 @@ def test_game_detail(app, client, alice):
 
 
 def test_the_screenshots_in_the_repository_are_served(client):
-    for key, name in [("westerndle", "screenshot-1.jpg"), ("westerndle", "screenshot-2.jpg"), ("dummy-verified", "screenshot-1.png"), ("dummy-arcade", "screenshot-1.png"), ("clean-cut", "screenshot-1.webp"), ("clean-cut", "screenshot-2.webp"), ("flux-bird", "screenshot-1.png"), ("flux-bird", "screenshot-2.png")]:
+    for key, name in [("westerndle", "screenshot-1.jpg"), ("westerndle", "screenshot-2.jpg"), ("dummy-verified", "screenshot-1.png"), ("dummy-arcade", "screenshot-1.png"), ("clean-cut", "screenshot-1.webp"), ("clean-cut", "screenshot-2.webp"), ("flux-bird", "screenshot-1.png"), ("flux-bird", "screenshot-2.png"), ("breakline", "screenshot-1.webp")]:
         r = client.get(f"/api/game-files/{key}/{name}")
         assert r.status_code == 200 and len(r.content) > 1000
 

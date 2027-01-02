@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Breakline</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="font.css"><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script></head>
+<body><canvas id="c" aria-label="Race view"></canvas>
+
+<div id="race" class="full" hidden>
+  <div id="hud" aria-hidden="true">
+    <div class="tl"><b id="h-place"></b><small id="h-of"></small><span id="h-time"></span></div>
+    <ol id="h-list"></ol>
+    <div id="h-nitro"><i></i><u></u><span></span></div>
+    <div class="pr"><i id="h-prog"></i><u id="h-gap"></u></div>
+    <canvas id="h-map" width="300" height="300"></canvas>
+    <svg id="h-dial" viewBox="0 0 210 210"></svg>
+    <div id="h-warn"></div><div id="h-drift" hidden><b></b><span></span><i></i></div>
+  </div>
+  <div id="call" role="status"><div id="say"></div><div id="sub"></div></div><div id="big"></div><div id="flash"></div>
+  <button id="pbtn">Pause</button>
+  <div id="pad">
+    <button data-k="l" aria-label="Steer left"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M15 4 7 12l8 8"/></svg></button>
+    <button data-k="r" aria-label="Steer right"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="m9 4 8 8-8 8"/></svg></button>
+    <button data-k="b">Brake</button><button data-k="d">Drift</button><button data-k="n">Nitro</button>
+  </div>
+</div>
+
+<main id="menu" class="full">
+  <header id="top"><h1>Breakline</h1>
+    <div id="tabs" role="tablist" aria-label="Menu"><button role="tab" id="t-race" data-tab="race" aria-controls="p-race" aria-selected="true">Race</button><button role="tab" id="t-garage" data-tab="garage" aria-controls="p-garage" aria-selected="false" tabindex="-1">Garage</button><button role="tab" id="t-settings" data-tab="settings" aria-controls="p-settings" aria-selected="false" tabindex="-1">Settings</button></div>
+    <button class="mute"></button></header>
+  <div id="stage"><p id="wait" role="status"></p></div>
+  <div id="dock">
+    <section id="p-race" role="tabpanel" aria-labelledby="t-race">
+      <div id="about"><h2 id="m-name"></h2><p id="m-info"></p><p id="m-best"></p></div>
+      <fieldset id="maps"><legend>Map</legend></fieldset>
+      <div id="diff"><h3 id="d-cap">Rivals <span id="d-name" aria-hidden="true"></span></h3><fieldset id="o-rivals"><legend>Rival difficulty</legend></fieldset></div>
+    </section>
+    <section id="p-garage" role="tabpanel" aria-labelledby="t-garage" hidden>
+      <div id="parts" role="tablist" aria-label="Car parts"><button role="tab" id="g-car" data-tab="car" aria-controls="q-car" aria-selected="true">Car</button><button role="tab" id="g-paint" data-tab="paint" aria-controls="q-paint" aria-selected="false" tabindex="-1">Paint</button><button role="tab" id="g-rims" data-tab="rims" aria-controls="q-rims" aria-selected="false" tabindex="-1">Rims</button><button role="tab" id="g-aero" data-tab="aero" aria-controls="q-aero" aria-selected="false" tabindex="-1">Body kit</button><button role="tab" id="g-flame" data-tab="flame" aria-controls="q-flame" aria-selected="false" tabindex="-1">Nitro flame</button><button role="tab" id="g-tune" data-tab="tune" aria-controls="q-tune" aria-selected="false" tabindex="-1">Tuning</button></div>
+      <div id="opts">
+        <div id="q-car" role="tabpanel" aria-labelledby="g-car"><fieldset id="o-car"><legend>Car</legend></fieldset></div>
+        <div id="q-paint" role="tabpanel" aria-labelledby="g-paint" hidden><fieldset id="o-color"><legend>Paint colour</legend></fieldset><fieldset id="o-finish"><legend>Paint finish</legend></fieldset></div>
+        <div id="q-rims" role="tabpanel" aria-labelledby="g-rims" hidden><fieldset id="o-rims"><legend>Rims</legend></fieldset></div>
+        <div id="q-aero" role="tabpanel" aria-labelledby="g-aero" hidden><fieldset id="o-aero"><legend>Body kit</legend></fieldset></div>
+        <div id="q-flame" role="tabpanel" aria-labelledby="g-flame" hidden><fieldset id="o-flame"><legend>Nitro flame colour</legend></fieldset></div>
+        <div id="q-tune" role="tabpanel" aria-labelledby="g-tune" hidden><div id="tune"></div><p id="points" role="status"></p></div>
+      </div>
+      <dl id="stats-car"><dt>Speed</dt><dd><i id="st-speed"></i></dd><dt>Grip</dt><dd><i id="st-grip"></i></dd><dt>Nitro</dt><dd><i id="st-nitro"></i></dd></dl>
+    </section>
+    <section id="p-settings" role="tabpanel" aria-labelledby="t-settings" hidden>
+      <div class="cols">
+    <div><h3>Graphics</h3><fieldset id="o-gfx"><legend>Graphics quality</legend></fieldset><p class="note">Auto lowers the quality by itself if the race is not smooth.</p></div>
+    <div><h3>Controls</h3><p class="tp">Hold the arrows to steer. Hold Drift while steering to slide.</p><dl class="keys"><dt>Steer</dt><dd><kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd></dd><dt>Nitrous</dt><dd><kbd>Space</kbd> or <kbd>W</kbd>, tap again for more power</dd><dt>Drift</dt><dd><kbd>Shift</kbd> while steering. Swap sides to multiply points, up to x3</dd><dt>Brake</dt><dd><kbd>S</kbd>, tap it in a turn to drift</dd><dt>Pause</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd><dt>Sound</dt><dd><kbd>M</kbd></dd></dl><p class="note">The car accelerates by itself. Drifts, near misses and jumps fill the nitrous. Curved ramps roll the car, and drifting onto any ramp spins it: both add a quarter of a bar. Green signs mark shortcuts: steer into the extra lane to take one, and let go of the wheel to line up with its ramp. Tap nitrous a second time while the bar is inside its red zone for a perfect nitro.</p></div>
+  </div>
+      <details><summary>Credits</summary>Skyline R34 model, engine sound and the Mount Fuji, blossom and house pictures from <a href="https://github.com/diffusionstudio/fuji-drift">Fuji Drift</a>, © 2026 Diffusion Studio Inc. (<a href="vendor/LICENSE-fuji-drift.txt">MIT</a>). Sound effects: "Oculus Audio Pack 01" by Oculus VR, LLC (<a href="https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/">source</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, trimmed and mixed, with impacts and explosions by <a href="https://kenney.nl">Kenney</a> (CC0). Other cars and container are CC BY 4.0, simplified and recoloured: 911 Turbo by karolmiklas, 458 Spider by vicent091036, Supra by Willy Decarpentrie, Concept GT (Car Concept) by Eric Chadwick, Darmstadt Graphics Group (<a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Khronos</a>), traffic by DanielZhabotinsky, container by Sebastian.Hamish.Webster (Sketchfab). Neon Harbour's building fronts are from ambientCG (CC0). Skies, textures and trees from <a href="https://polyhaven.com">Poly Haven</a>. Font: Barlow Condensed (OFL). Built with three.js (MIT). Fan project, not linked to any car maker. <a href="https://creativecommons.org/licenses/by/4.0/">Licence</a></details>
+    </section>
+    <button id="start" class="go">Play</button>
+    <p id="nogpu" hidden>Your browser is not using your graphics card, so this will be slow. Turn on hardware acceleration in your browser settings, then restart it.</p>
+  </div>
+</main>
+
+<div id="load" class="full box" hidden><div id="lmsg" role="status"></div><div id="bar"><i></i></div><button class="tomenu" id="back" hidden>Back to menu</button></div>
+<div id="pause" class="full box" role="dialog" aria-modal="true" aria-label="Paused" hidden><h2>Paused</h2><div class="btns"><button id="resume" class="go">Resume</button><button id="restart">Restart</button><button class="tomenu" id="quit">Menu</button><button class="mute"></button></div></div>
+<div id="end" class="full box" role="dialog" aria-modal="true" aria-labelledby="place" hidden><h2 id="place"></h2><dl id="stats"></dl><div class="btns"><button id="again" class="go">Retry</button><button class="tomenu" id="home">Back to menu</button></div></div>
+<script src="/api/game-files/_sdk/arcadia-sdk.js"></script>
+<script type="module" src="start.js"></script></body></html>

@@ -1,0 +1,45 @@
+{
+  "key": "breakline",
+  "name": "Breakline",
+  "tagline": "Street racing where the bridge falls halfway and the only way across is a moving train.",
+  "type": "sandboxed",
+  "cadence": "anytime",
+  "cover": "cover.webp",
+  "minSeconds": 60,
+  "score": {
+    "mode": "linear",
+    "min": 0,
+    "max": 1000,
+    "higherIsBetter": true
+  },
+  "description": "A 3D arcade street racer. Race five rivals on a coastal highway, a lakeside road under Mount Fuji, an alpine snow pass or a harbour city at night. Halfway through, the bridge ahead collapses: hit the ramp, land on a moving train (or whatever else is passing), fight your way to the front and leave through the portal back to the road. Drift, barrel roll and take shortcuts to fill your nitro, and ram rivals off the road. Five cars to tune, five difficulty levels, and harder rivals are worth more points. A race takes about two minutes. It runs in your browser, so its scores are marked unverified.",
+  "genres": [
+    "arcade",
+    "action"
+  ],
+  "tags": [
+    "3d",
+    "racing",
+    "cars",
+    "drift",
+    "stunts"
+  ],
+  "features": [
+    "single-player",
+    "touch-friendly",
+    "keyboard",
+    "sound"
+  ],
+  "developer": {
+    "name": "AryaA94",
+    "url": "https://github.com/AryaA94"
+  },
+  "version": "1.0.0",
+  "releaseDate": "2027-01-02",
+  "banner": "banner.webp",
+  "screenshots": [
+    "screenshot-1.webp",
+    "screenshot-2.webp",
+    "screenshot-3.webp"
+  ]
+}

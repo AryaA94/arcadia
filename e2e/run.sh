@@ -11,6 +11,7 @@ GAMES="$(mktemp -d)"
 cp -r games/. "$GAMES/"
 (cd backend && "../$PY/python" -m tools.import_noise_floor ../e2e/fixtures/noise-floor-standin.html --out "$GAMES/noise-floor/index.html" >/dev/null)
 sed -i 's/"minSeconds": 20/"minSeconds": 0/' "$GAMES/noise-floor/manifest.json"  # the stand-in finishes instantly
+sed -i 's/"minSeconds": 60/"minSeconds": 0/' "$GAMES/breakline/manifest.json"  # the test skips most of the race
 export ARCADIA_GAMES_DIR="$GAMES"
 export PARTNER_KEY="e2e-partner-key-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
 export ARCADIA_PARTNER_KEY_WESTERNDLE="$PARTNER_KEY"
@@ -20,7 +21,7 @@ PID=$!
 trap 'kill $PID 2>/dev/null || true; rm -rf "$GAMES"' EXIT
 for _ in $(seq 1 60); do curl -fs "http://localhost:$PORT/api/health" >/dev/null && break; sleep 0.5; done
 curl -fs "http://localhost:$PORT/api/health" >/dev/null || { echo "app did not start"; exit 1; }
-for t in ${E2E_ONLY:-flow guest pwa noise-floor clean-cut flux-bird safety store social responsive motion}; do
+for t in ${E2E_ONLY:-flow guest pwa noise-floor clean-cut flux-bird breakline safety store social responsive motion}; do
   echo "== e2e/$t"
   node "e2e/$t.mjs" "http://localhost:$PORT"
 done
